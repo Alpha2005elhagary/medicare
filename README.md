@@ -109,7 +109,7 @@ You can also press **Use Demo Account** on the login page, or create your own lo
 ```
 ├── db.json                      # json-server database (12 doctors + 5 sample appointments)
 ├── .firebaserc                  # Firebase project alias
-├── firebase.json                # Firebase CLI config (Firestore rules)
+├── firebase.json                # Firebase CLI config (Firestore rules + Hosting)
 ├── firebase/
 │   └── firestore.rules          # Firestore security rules for the bonus backend
 ├── scripts/
@@ -275,6 +275,7 @@ The app automatically uses Firestore when the Firebase values are set, and falls
    ```
 5. Run `npm run dev` (no need to run `npm run api` in this mode). The footer shows **Backend: Firebase Firestore (hosted)**.
 6. For a deployed build, add the same `VITE_FIREBASE_*` variables in the hosting dashboard before building.
+7. **Firebase Hosting** is already configured in `firebase.json` (public folder `dist`, SPA rewrite to `/index.html`). After `firebase login`, deploy with `npm run deploy:hosting` (or `npm run deploy` to deploy Hosting and Firestore rules together). The build reads `.env` locally, so it uses Firestore when the values are present.
 
 > The security rules above are intentionally open for this training demo (single shared patient experience + simple client-side auth). Do not use them for real patient data.
 
@@ -341,12 +342,24 @@ Appointment object shape:
 
 ## Deployment
 
-The frontend can be deployed to Vercel, Netlify, Cloudflare Pages, or GitHub Pages.
+The frontend can be deployed to Firebase Hosting, Vercel, Netlify, Cloudflare Pages, or GitHub Pages.
 
 - Build command: `npm run build`
 - Output directory: `dist`
 - **Recommended for a fully working live app:** enable the Firebase Firestore backend and add the `VITE_FIREBASE_*` variables in the hosting dashboard. A local `json-server` on `localhost:5000` only works on the same machine.
 - `public/_redirects` is included for Netlify SPA routing. For other hosts, configure a rewrite of all routes to `/index.html`.
+
+### Firebase Hosting
+
+`firebase.json` and `.firebaserc` are configured for the project (`sublime-formula-461415-v7`), with `dist` as the public folder and a single-page-app rewrite to `/index.html`.
+
+```bash
+firebase login
+npm run deploy:hosting   # build + deploy Hosting only
+npm run deploy           # build + deploy Hosting and Firestore rules
+```
+
+The local `.env` is used during `npm run build`, so the deployed app uses Firestore. Do not commit `.env`.
 
 ---
 
@@ -359,5 +372,7 @@ The frontend can be deployed to Vercel, Netlify, Cloudflare Pages, or GitHub Pag
 | `npm start` | Run API + dev server together |
 | `npm run seed:firebase` | Upload `db.json` data to Firestore (needs `.env`) |
 | `npm run deploy:rules` | Deploy Firestore rules with Firebase CLI (needs `firebase login`) |
+| `npm run deploy:hosting` | Build and deploy the app to Firebase Hosting |
+| `npm run deploy` | Build and deploy Hosting + Firestore rules |
 | `npm run build` | Build production bundle into `dist/` |
 | `npm run preview` | Preview the production build |
