@@ -1,0 +1,17 @@
+rules_version = '2';
+
+// MediCare demo rules (bonus Firebase backend).
+// The app uses simple client-side auth, so the anon client can read and write
+// only the two collections used by this training project.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /doctors/{doctorId} {
+      allow read: if true;
+      allow write: if true;
+    }
+
+    match /appointments/{appointmentId} {
+      allow read, write: if true;
+    }
+  }
+}

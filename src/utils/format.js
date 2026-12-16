@@ -56,8 +56,21 @@ export function getApiErrorMessage(
   error,
   fallback = 'Something went wrong. Please try again.'
 ) {
+  if (error?.code === 'permission-denied') {
+    return 'Permission denied. Check the Firestore security rules.';
+  }
+  if (error?.code === 'unavailable') {
+    return 'Cannot reach Firebase. Check your internet connection and try again.';
+  }
+  if (error?.code === 'failed-precondition') {
+    return 'Firestore is not ready. Create the Firestore database and try again.';
+  }
   if (error?.code === 'ECONNABORTED') {
     return 'The request timed out. Please check that the API server is running.';
+  }
+  const serverMessage = error?.response?.data?.message;
+  if (typeof serverMessage === 'string' && serverMessage.trim()) {
+    return serverMessage;
   }
   if (error?.response?.status === 404) {
     return 'The requested item was not found.';
@@ -66,7 +79,7 @@ export function getApiErrorMessage(
     return `Server error (${error.response.status}). Please try again.`;
   }
   if (error?.request) {
-    return 'Cannot reach the API server. Make sure json-server is running on port 5000.';
+    return 'Cannot reach the API server. Check your connection and make sure the backend is running.';
   }
   return error?.message || fallback;
 }
