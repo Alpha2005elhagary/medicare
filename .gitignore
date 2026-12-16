@@ -29,5 +29,8 @@ npm-debug.log*
 # Local agent metadata
 .freebuff
 
+# Firebase CLI cache
+.firebase
+
 # Submission archive
 *.zip

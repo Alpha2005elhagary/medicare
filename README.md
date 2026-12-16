@@ -342,6 +342,8 @@ Appointment object shape:
 
 ## Deployment
 
+**Live demo:** https://sublime-formula-461415-v7.web.app
+
 The frontend can be deployed to Firebase Hosting, Vercel, Netlify, Cloudflare Pages, or GitHub Pages.
 
 - Build command: `npm run build`
