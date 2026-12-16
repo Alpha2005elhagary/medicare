@@ -2,7 +2,7 @@
 
 A small, responsive medical appointment booking application built with **React** for the ITI Menofya DotNet Belts React project.
 
-Patients can browse doctors, search and filter by specialty, view doctor details, book an appointment, and manage (reschedule or cancel) their appointments. All data comes from a REST API served by `json-server` and is requested with **Axios**.
+Patients can browse doctors, search and filter by specialty, view doctor details, book an appointment, and manage (reschedule or cancel) their appointments. The default API is a local `json-server` REST API called with **Axios**. An optional **Firebase Firestore** backend is included as a bonus so the deployed app can work online without a local server.
 
 ---
 
@@ -10,25 +10,26 @@ Patients can browse doctors, search and filter by specialty, view doctor details
 
 ### Core requirements
 
-- **Doctors list** fetched from the API with Axios (`GET /doctors`).
-- **Search doctors by name** with a controlled input and debounced filtering.
+- **Doctors list** fetched from the API (Axios + `json-server` by default, or Firebase Firestore when configured).
+- **12 doctors** with search by name using a **controlled input** and debounced filtering.
 - **Filter by specialty** + **Favorites only** filter.
+- **Sorting** for doctors (name, highest rated, most experienced, lowest fee) and **pagination** (6 doctors per page).
 - **Favorite doctors** stored in a global Zustand store and persisted in `localStorage`.
 - **Doctor details page** at `/doctors/:id` (dynamic route parameter) with bio, working days, time slots, fee, and rating.
 - **Book appointment form** built with **React Hook Form** and full validation:
-  - patient name, email, phone, doctor, date, time are required
+  - patient name, email, phone, doctor, date, and time are required
   - email format validation
   - phone format validation
   - date must be today or in the future
   - time slots update based on the selected doctor
 - **Uncontrolled input example** using `useRef` (`Referred by` field in the booking form).
 - **Appointments CRUD**:
-  - **Create** — `POST /appointments` after RHF validation
-  - **Read** — `GET /appointments` with All / Upcoming / Past tabs
-  - **Update / Reschedule** — modal form + `PUT /appointments/:id`
-  - **Delete / Cancel** — confirmation dialog + `DELETE /appointments/:id`
+  - **Create** — `POST /appointments` (or Firestore `addDoc`) after RHF validation
+  - **Read** — `GET /appointments` (or Firestore `getDocs`) with All / Upcoming / Past tabs, sorting, and pagination (4 per page)
+  - **Update / Reschedule** — modal form + `PUT /appointments/:id` (or Firestore `updateDoc`)
+  - **Delete / Cancel** — confirmation dialog + `DELETE /appointments/:id` (or Firestore `deleteDoc`)
 - **Toast feedback** after booking, rescheduling, cancelling, and saving the profile.
-- **Loading, error, and empty states** on every data-driven page, plus skeleton cards for doctors.
+- **Loading, error, and empty states** on every data-driven page, including skeleton cards for doctors, doctor details, and appointments.
 - **Profile & Settings page**:
   - React Hook Form for patient profile (persisted with Zustand)
   - Light / Dark theme toggle (Zustand, persisted)
@@ -37,15 +38,29 @@ Patients can browse doctors, search and filter by specialty, view doctor details
 - **Responsive layout** for desktop and mobile widths.
 - **Lazy-loaded routes** with React Router data mode (`createBrowserRouter` + route `lazy`).
 
-### Bonus extras implemented
+### Bonus features implemented
 
-- Debounced search
-- Favorite doctors persisted with Zustand `persist`
-- Dark / Light theme
-- Lazy loading of route pages
-- Skeleton loading UI
-- Time slot preselection from the doctor details page
-- Appointment tabs (All / Upcoming / Past)
+- **Firebase Firestore** hosted backend option, with rules file, CLI config, and seed script
+- **Simple authentication**: sign in, sign up, one-click demo account, sign out, and protected routes for booking, appointments, and profile
+- **Dark / Light theme**
+- **Favorites** persisted with Zustand
+- **Pagination** on doctors and appointments
+- **Sorting** on doctors and appointments
+- **Debounced search**
+- **Route lazy loading**
+- **Skeleton loading UI + card animations** (with reduced-motion support)
+- **Time slot preselection** from the doctor details page
+- **Appointment tabs** (All / Upcoming / Past)
+
+---
+
+## Demo account
+
+| Email | Password |
+| --- | --- |
+| `demo@medicare.app` | `demo1234` |
+
+You can also press **Use Demo Account** on the login page, or create your own local account from the Register page.
 
 ---
 
@@ -59,13 +74,17 @@ Patients can browse doctors, search and filter by specialty, view doctor details
 | --- | --- |
 | ![Book appointment](screenshots/03-book-appointment.png) | ![My appointments](screenshots/04-appointments.png) |
 
-| Profile & settings | 404 page |
+| Profile & settings | Login |
 | --- | --- |
-| ![Profile](screenshots/05-profile.png) | ![404 page](screenshots/06-not-found.png) |
+| ![Profile](screenshots/05-profile.png) | ![Login](screenshots/08-login.png) |
 
-| Mobile view |
-| --- |
-| ![Mobile doctors list](screenshots/07-doctors-mobile.png) |
+| Register | Dark theme |
+| --- | --- |
+| ![Register](screenshots/09-register.png) | ![Dark theme](screenshots/10-home-dark.png) |
+
+| 404 page | Mobile view |
+| --- | --- |
+| ![404 page](screenshots/06-not-found.png) | ![Mobile doctors list](screenshots/07-doctors-mobile.png) |
 
 ---
 
@@ -74,11 +93,13 @@ Patients can browse doctors, search and filter by specialty, view doctor details
 | Technology | Purpose |
 | --- | --- |
 | React 18 + Vite | UI and build tool |
-| React Router 6 (Data mode) | Routing, dynamic params, lazy routes, 404 |
-| Axios | REST API requests |
-| React Hook Form | Booking, reschedule, and profile forms + validation |
-| Zustand (`persist`) | Favorites, theme, and profile global state |
+| React Router 6 (Data mode) | Routing, dynamic params, nested protected routes, lazy routes, 404 |
+| Axios | REST API requests to the local `json-server` |
+| React Hook Form | Booking, reschedule, login, register, and profile forms + validation |
+| Zustand (`persist`) | Favorites, theme, profile, and simple auth state |
 | json-server | Local fake REST API from `db.json` |
+| Firebase / Firestore (optional bonus) | Hosted database for the deployed app |
+| Web Crypto SHA-256 | Local password hashing for the simple auth demo |
 | Plain CSS (variables) | Responsive UI + light/dark theme without mixing UI libraries |
 
 ---
@@ -86,21 +107,30 @@ Patients can browse doctors, search and filter by specialty, view doctor details
 ## Project structure
 
 ```
-├── db.json                  # json-server database (doctors + appointments)
+├── db.json                      # json-server database (12 doctors + 5 sample appointments)
+├── .firebaserc                  # Firebase project alias
+├── firebase.json                # Firebase CLI config (Firestore rules)
+├── firebase/
+│   └── firestore.rules          # Firestore security rules for the bonus backend
+├── scripts/
+│   └── seed-firebase.mjs        # Uploads db.json data to Firestore
 ├── public/
-│   ├── avatars/             # Local doctor avatar SVGs
+│   ├── avatars/                 # Local doctor avatar SVGs
 │   ├── favicon.svg
-│   └── _redirects           # SPA fallback for Netlify
+│   └── _redirects               # SPA fallback for Netlify
+├── screenshots/
 ├── src/
 │   ├── components/
 │   │   ├── Navbar.jsx
 │   │   ├── Footer.jsx
 │   │   ├── Layout.jsx
+│   │   ├── ProtectedRoute.jsx
 │   │   ├── DoctorCard.jsx
 │   │   ├── AppointmentCard.jsx
 │   │   ├── ConfirmDialog.jsx
 │   │   ├── RescheduleModal.jsx
-│   │   ├── Feedback.jsx     # Loader, error, empty, skeleton states
+│   │   ├── Pagination.jsx
+│   │   ├── Feedback.jsx         # Loaders, error, empty, skeletons
 │   │   └── ToastProvider.jsx
 │   ├── pages/
 │   │   ├── DoctorsPage.jsx
@@ -108,11 +138,15 @@ Patients can browse doctors, search and filter by specialty, view doctor details
 │   │   ├── BookAppointmentPage.jsx
 │   │   ├── AppointmentsPage.jsx
 │   │   ├── ProfilePage.jsx
+│   │   ├── LoginPage.jsx
+│   │   ├── RegisterPage.jsx
 │   │   └── NotFoundPage.jsx
 │   ├── services/
-│   │   └── api.js           # Axios instance + API functions
+│   │   ├── api.js               # Axios + Firestore API functions
+│   │   └── firebase.js          # Firebase app / Firestore initialization
 │   ├── stores/
-│   │   └── useAppStore.js   # Zustand store
+│   │   ├── useAppStore.js       # Favorites, theme, profile
+│   │   └── useAuthStore.js      # Simple auth (users + session)
 │   ├── hooks/
 │   │   └── useDebouncedValue.js
 │   ├── routes/
@@ -125,6 +159,7 @@ Patients can browse doctors, search and filter by specialty, view doctor details
 ├── .env.example
 ├── index.html
 ├── package.json
+├── package-lock.json
 ├── vite.config.js
 └── README.md
 ```
@@ -133,14 +168,18 @@ Patients can browse doctors, search and filter by specialty, view doctor details
 
 ## Routes
 
-| Route | Page |
-| --- | --- |
-| `/` | Home / Doctors list (search + filters) |
-| `/doctors/:id` | Doctor Details |
-| `/appointments/new` | Book Appointment (`?doctorId=` and `?time=` supported) |
-| `/appointments` | My Appointments (tabs, reschedule, cancel) |
-| `/profile` | Profile & Settings |
-| `*` | 404 Not Found |
+| Route | Page | Access |
+| --- | --- | --- |
+| `/` | Home / Doctors list (search, filters, sorting, pagination) | Public |
+| `/doctors/:id` | Doctor Details | Public |
+| `/login` | Sign In | Public |
+| `/register` | Create Account | Public |
+| `/appointments/new` | Book Appointment (`?doctorId=` and `?time=` supported) | Protected |
+| `/appointments` | My Appointments (tabs, sorting, pagination, reschedule, cancel) | Protected |
+| `/profile` | Profile & Settings | Protected |
+| `*` | 404 Not Found | Public |
+
+Protected routes redirect to `/login` when signed out, then return to the requested page after signing in.
 
 ---
 
@@ -152,7 +191,7 @@ Patients can browse doctors, search and filter by specialty, view doctor details
 npm install
 ```
 
-### 2. Start the API (json-server)
+### 2. Start the local API (json-server)
 
 ```bash
 npm run api
@@ -187,7 +226,7 @@ npm run preview
 
 ## Environment variables
 
-Copy `.env.example` to `.env` if you need a different API URL:
+Copy `.env.example` to `.env` if you want to change the API URL or enable Firebase:
 
 ```bash
 cp .env.example .env
@@ -195,9 +234,63 @@ cp .env.example .env
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `VITE_API_URL` | `http://localhost:5000` | Base URL of the REST API |
+| `VITE_API_URL` | `http://localhost:5000` | Base URL of the local REST API |
+| `VITE_FIREBASE_API_KEY` | — | Firebase web app config value |
+| `VITE_FIREBASE_AUTH_DOMAIN` | — | Firebase web app config value |
+| `VITE_FIREBASE_PROJECT_ID` | — | Firebase web app config value |
+| `VITE_FIREBASE_STORAGE_BUCKET` | — | Firebase web app config value |
+| `VITE_FIREBASE_MESSAGING_SENDER_ID` | — | Firebase web app config value |
+| `VITE_FIREBASE_APP_ID` | — | Firebase web app config value |
 
-No secrets or API keys are stored in this repository.
+`.env` is ignored by Git and is **not** included in the submission ZIP. Only `.env.example` (without values) is included.
+
+---
+
+## Firebase Firestore backend (bonus)
+
+The app automatically uses Firestore when the Firebase values are set, and falls back to local `json-server` when they are empty.
+
+1. Open the Firebase project, then **Project settings → Your apps → Web app** and copy the `firebaseConfig` values.
+2. In **Firestore Database**, create the database (Native mode) and publish rules from [`firebase/firestore.rules`](firebase/firestore.rules):
+   ```
+   match /doctors/{doctorId} { allow read, write: if true; }
+   match /appointments/{appointmentId} { allow read, write: if true; }
+   ```
+3. Put the config values in `.env`:
+   ```
+   VITE_FIREBASE_API_KEY=...
+   VITE_FIREBASE_AUTH_DOMAIN=...
+   VITE_FIREBASE_PROJECT_ID=...
+   VITE_FIREBASE_STORAGE_BUCKET=...
+   VITE_FIREBASE_MESSAGING_SENDER_ID=...
+   VITE_FIREBASE_APP_ID=...
+   ```
+4. Upload the 12 doctors and 5 sample appointments from `db.json` to Firestore:
+   ```bash
+   npm run seed:firebase
+   ```
+   The rules can also be deployed from the CLI after `firebase login`:
+   ```bash
+   npm run deploy:rules
+   ```
+5. Run `npm run dev` (no need to run `npm run api` in this mode). The footer shows **Backend: Firebase Firestore (hosted)**.
+6. For a deployed build, add the same `VITE_FIREBASE_*` variables in the hosting dashboard before building.
+
+> The security rules above are intentionally open for this training demo (single shared patient experience + simple client-side auth). Do not use them for real patient data.
+
+---
+
+## Authentication (bonus)
+
+Authentication is intentionally simple and works fully offline:
+
+- **Register** creates a local account (password hashed with SHA-256 via Web Crypto).
+- **Sign in** checks the local account list.
+- **Use Demo Account** signs in as `demo@medicare.app` / `demo1234`.
+- Accounts and the active session are persisted in `localStorage` under `medicare-auth-store`.
+- `/appointments`, `/appointments/new`, and `/profile` are protected routes.
+
+This is a demo-only auth layer for the training project. It is not a replacement for a real server-side auth system.
 
 ---
 
@@ -238,8 +331,11 @@ Appointment object shape:
 
 - **Controlled input:** the doctor search field on the home page.
 - **Uncontrolled input:** the optional "Referred by" field in the booking form, read with `useRef` on submit.
-- **React Hook Form:** used for the booking form, the reschedule modal, and the profile form, with visible validation messages.
-- **Zustand:** `favorites`, `theme`, and `profile`. All persisted under the `medicare-app-store` key in `localStorage`. Local UI state (filters, modals, loading flags) stays inside components.
+- **React Hook Form:** used for the booking form, the reschedule modal, the login/register forms, and the profile form, with visible validation messages.
+- **Zustand:**
+  - `medicare-app-store`: `favorites`, `theme`, and `profile` (persisted)
+  - `medicare-auth-store`: local `users` and `currentUser` (persisted)
+  - Local UI state (filters, sorting, pagination, modals, loading flags) stays inside components.
 
 ---
 
@@ -249,7 +345,7 @@ The frontend can be deployed to Vercel, Netlify, Cloudflare Pages, or GitHub Pag
 
 - Build command: `npm run build`
 - Output directory: `dist`
-- Set `VITE_API_URL` to a publicly reachable REST API (for example a hosted json-server, Retool, or Supabase) if the deployed app must work online. A local `json-server` on `localhost:5000` only works on the same machine.
+- **Recommended for a fully working live app:** enable the Firebase Firestore backend and add the `VITE_FIREBASE_*` variables in the hosting dashboard. A local `json-server` on `localhost:5000` only works on the same machine.
 - `public/_redirects` is included for Netlify SPA routing. For other hosts, configure a rewrite of all routes to `/index.html`.
 
 ---
@@ -261,5 +357,7 @@ The frontend can be deployed to Vercel, Netlify, Cloudflare Pages, or GitHub Pag
 | `npm run dev` | Start Vite dev server |
 | `npm run api` | Start json-server on port 5000 |
 | `npm start` | Run API + dev server together |
+| `npm run seed:firebase` | Upload `db.json` data to Firestore (needs `.env`) |
+| `npm run deploy:rules` | Deploy Firestore rules with Firebase CLI (needs `firebase login`) |
 | `npm run build` | Build production bundle into `dist/` |
 | `npm run preview` | Preview the production build |
