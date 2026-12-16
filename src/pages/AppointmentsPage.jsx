@@ -1,0 +1,244 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import AppointmentCard from '../components/AppointmentCard';
+import ConfirmDialog from '../components/ConfirmDialog';
+import RescheduleModal from '../components/RescheduleModal';
+import {
+  EmptyState,
+  ErrorMessage,
+  PageLoader,
+} from '../components/Feedback';
+import { useToast } from '../components/ToastProvider';
+import {
+  deleteAppointment,
+  fetchAppointments,
+  updateAppointment,
+} from '../services/api';
+import {
+  formatDate,
+  getApiErrorMessage,
+  timeToMinutes,
+  todayISO,
+} from '../utils/format';
+
+function sortAppointments(list) {
+  return [...list].sort(
+    (a, b) =>
+      (a.date || '').localeCompare(b.date || '') ||
+      timeToMinutes(a.time) - timeToMinutes(b.time)
+  );
+}
+
+const TABS = [
+  { id: 'all', label: 'All' },
+  { id: 'upcoming', label: 'Upcoming' },
+  { id: 'past', label: 'Past' },
+];
+
+export function Component() {
+  const [appointments, setAppointments] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [activeTab, setActiveTab] = useState('all');
+  const [appointmentToEdit, setAppointmentToEdit] = useState(null);
+  const [appointmentToDelete, setAppointmentToDelete] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const { addToast } = useToast();
+
+  const today = todayISO();
+
+  const loadAppointments = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const data = await fetchAppointments();
+      setAppointments(Array.isArray(data) ? data : []);
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Could not load your appointments.'));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadAppointments();
+  }, [loadAppointments]);
+
+  const counts = useMemo(
+    () => ({
+      all: appointments.length,
+      upcoming: appointments.filter((item) => item.date >= today).length,
+      past: appointments.filter((item) => item.date < today).length,
+    }),
+    [appointments, today]
+  );
+
+  const visibleAppointments = useMemo(() => {
+    const sorted = sortAppointments(appointments);
+    if (activeTab === 'upcoming') {
+      return sorted.filter((item) => item.date >= today);
+    }
+    if (activeTab === 'past') {
+      return sorted.filter((item) => item.date < today);
+    }
+    return sorted;
+  }, [appointments, activeTab, today]);
+
+  const handleReschedule = async (values) => {
+    if (!appointmentToEdit) return;
+    setSaving(true);
+    try {
+      const updated = await updateAppointment(appointmentToEdit.id, {
+        ...appointmentToEdit,
+        ...values,
+        status: 'confirmed',
+      });
+      setAppointments((current) =>
+        current.map((item) => (item.id === appointmentToEdit.id ? updated : item))
+      );
+      addToast('Appointment rescheduled successfully.', 'success');
+      setAppointmentToEdit(null);
+    } catch (err) {
+      addToast(
+        getApiErrorMessage(err, 'Could not reschedule the appointment. Please try again.'),
+        'error'
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const confirmDelete = async () => {
+    if (!appointmentToDelete) return;
+    setDeleting(true);
+    try {
+      await deleteAppointment(appointmentToDelete.id);
+      setAppointments((current) =>
+        current.filter((item) => item.id !== appointmentToDelete.id)
+      );
+      addToast('Appointment cancelled and removed.', 'success');
+      setAppointmentToDelete(null);
+    } catch (err) {
+      addToast(
+        getApiErrorMessage(err, 'Could not cancel the appointment. Please try again.'),
+        'error'
+      );
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  return (
+    <div className="container page-section">
+      <div className="page-heading page-heading-row">
+        <div>
+          <span className="eyebrow">My Appointments</span>
+          <h1>Manage your visits</h1>
+          <p className="muted">
+            Reschedule or cancel any appointment. Changes are saved to the API.
+          </p>
+        </div>
+        <Link to="/appointments/new" className="btn btn-primary">
+          + Book New Appointment
+        </Link>
+      </div>
+
+      {loading ? (
+        <PageLoader label="Loading appointments..." />
+      ) : error ? (
+        <ErrorMessage
+          title="Could not load appointments"
+          message={error}
+          onRetry={loadAppointments}
+        />
+      ) : appointments.length === 0 ? (
+        <EmptyState
+          icon="📅"
+          title="No appointments yet"
+          message="Book your first appointment with one of our doctors."
+          action={
+            <Link to="/appointments/new" className="btn btn-primary">
+              Book an Appointment
+            </Link>
+          }
+        />
+      ) : (
+        <>
+          <div className="tabs" role="tablist" aria-label="Filter appointments">
+            {TABS.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={activeTab === tab.id}
+                className={`tab ${activeTab === tab.id ? 'active' : ''}`}
+                onClick={() => setActiveTab(tab.id)}
+              >
+                {tab.label}
+                <span className="tab-count">{counts[tab.id]}</span>
+              </button>
+            ))}
+          </div>
+
+          {visibleAppointments.length === 0 ? (
+            <EmptyState
+              icon="🗂️"
+              title="Nothing in this view"
+              message="You have no appointments in this tab."
+              action={
+                <button
+                  type="button"
+                  className="btn btn-outline"
+                  onClick={() => setActiveTab('all')}
+                >
+                  Show all appointments
+                </button>
+              }
+            />
+          ) : (
+            <div className="appointment-list">
+              {visibleAppointments.map((appointment) => (
+                <AppointmentCard
+                  key={appointment.id}
+                  appointment={appointment}
+                  busy={saving || deleting}
+                  onReschedule={setAppointmentToEdit}
+                  onCancel={setAppointmentToDelete}
+                />
+              ))}
+            </div>
+          )}
+        </>
+      )}
+
+      {appointmentToEdit && (
+        <RescheduleModal
+          key={appointmentToEdit.id}
+          appointment={appointmentToEdit}
+          saving={saving}
+          onClose={() => {
+            if (!saving) setAppointmentToEdit(null);
+          }}
+          onSave={handleReschedule}
+        />
+      )}
+
+      {appointmentToDelete && (
+        <ConfirmDialog
+          title="Cancel appointment?"
+          message={`This will cancel your appointment with ${appointmentToDelete.doctorName} on ${formatDate(appointmentToDelete.date)} at ${appointmentToDelete.time}. This action cannot be undone.`}
+          confirmLabel="Cancel Appointment"
+          cancelLabel="Keep Appointment"
+          busy={deleting}
+          onConfirm={confirmDelete}
+          onClose={() => {
+            if (!deleting) setAppointmentToDelete(null);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+export default Component;
