@@ -41,7 +41,7 @@ Patients can browse doctors, search and filter by specialty, view doctor details
 ### Bonus features implemented
 
 - **Firebase Firestore** hosted backend option, with rules file, CLI config, and seed script
-- **Simple authentication**: sign in, sign up, one-click demo account, sign out, and protected routes for booking, appointments, and profile
+- **Firebase Authentication (Email/Password)** in Firebase mode: sign in, sign up, one-click demo account, sign out, protected routes, and accounts that work on any device. (A local `localStorage` fallback is used when Firebase is not configured.)
 - **Per-account appointments**: every account sees only its own bookings. A new account starts with an empty appointments page and can then book its first visit; the demo account has 5 sample appointments
 - **Dark / Light theme**
 - **Favorites** persisted with Zustand
@@ -61,7 +61,7 @@ Patients can browse doctors, search and filter by specialty, view doctor details
 | --- | --- |
 | `demo@medicare.app` | `demo1234` |
 
-You can also press **Use Demo Account** on the login page, or create your own local account from the Register page.
+You can also press **Use Demo Account** on the login page, or create your own account from the Register page. In Firebase mode, all accounts (including the demo account) are stored in **Firebase Authentication → Users** and work on any device.
 
 The demo account includes 5 sample appointments (4 upcoming + 1 past). Any new account starts with an empty **My Appointments** page and only sees the bookings it creates.
 
@@ -99,10 +99,11 @@ The demo account includes 5 sample appointments (4 upcoming + 1 past). Any new a
 | React Router 6 (Data mode) | Routing, dynamic params, nested protected routes, lazy routes, 404 |
 | Axios | REST API requests to the local `json-server` |
 | React Hook Form | Booking, reschedule, login, register, and profile forms + validation |
-| Zustand (`persist`) | Favorites, theme, profile, and simple auth state |
+| Zustand (`persist`) | Favorites, theme, profile, and auth state |
 | json-server | Local fake REST API from `db.json` |
-| Firebase / Firestore (optional bonus) | Hosted database for the deployed app |
-| Web Crypto SHA-256 | Local password hashing for the simple auth demo |
+| Firebase Firestore (optional bonus) | Hosted database for the deployed app |
+| Firebase Authentication (optional bonus) | Email/Password sign up and sign in in Firebase mode |
+| Web Crypto SHA-256 | Local password hashing for the offline auth fallback |
 | Plain CSS (variables) | Responsive UI + light/dark theme without mixing UI libraries |
 
 ---
@@ -146,10 +147,10 @@ The demo account includes 5 sample appointments (4 upcoming + 1 past). Any new a
 │   │   └── NotFoundPage.jsx
 │   ├── services/
 │   │   ├── api.js               # Axios + Firestore API functions
-│   │   └── firebase.js          # Firebase app / Firestore initialization
+│   │   └── firebase.js          # Firebase app / Firestore / Auth initialization
 │   ├── stores/
 │   │   ├── useAppStore.js       # Favorites, theme, profile
-│   │   └── useAuthStore.js      # Simple auth (users + session)
+│   │   └── useAuthStore.js      # Firebase Authentication (local fallback)
 │   ├── hooks/
 │   │   └── useDebouncedValue.js
 │   ├── routes/
@@ -280,22 +281,36 @@ The app automatically uses Firestore when the Firebase values are set, and falls
 6. For a deployed build, add the same `VITE_FIREBASE_*` variables in the hosting dashboard before building.
 7. **Firebase Hosting** is already configured in `firebase.json` (public folder `dist`, SPA rewrite to `/index.html`). After `firebase login`, deploy with `npm run deploy:hosting` (or `npm run deploy` to deploy Hosting and Firestore rules together). The build reads `.env` locally, so it uses Firestore when the values are present.
 
-> The security rules above are intentionally open for this training demo (single shared patient experience + simple client-side auth). Do not use them for real patient data.
+> The security rules above are intentionally open for this training demo (shared doctors collection + per-account filtering in the app layer). Do not use them for real patient data.
 
 ---
 
 ## Authentication (bonus)
 
-Authentication is intentionally simple and works fully offline:
+When Firebase config values are present (`.env`), authentication uses **Firebase Authentication with Email/Password**:
 
-- **Register** creates a local account (password hashed with SHA-256 via Web Crypto).
-- **Sign in** checks the local account list.
-- **Use Demo Account** signs in as `demo@medicare.app` / `demo1234`.
-- Accounts and the active session are persisted in `localStorage` under `medicare-auth-store`.
-- `/appointments`, `/appointments/new`, and `/profile` are protected routes.
+- **Register** creates a real Firebase account with `createUserWithEmailAndPassword` and saves the full name as the account `displayName`.
+- **Sign in** uses `signInWithEmailAndPassword`. The session is restored on reload by `onAuthStateChanged`, so signed-in users stay signed in and can log in from any browser or device.
+- **Use Demo Account** signs in as `demo@medicare.app` / `demo1234`. The demo account exists in Firebase Authentication (if it is missing, the app creates it on first use).
+- **Sign out** calls Firebase `signOut`.
+- Accounts appear in **Firebase Console → Authentication → Users** (project `sublime-formula-461415-v7`).
 - **Per-account appointments:** every booking stores `userId` (the signed-in account email), and the app fetches only appointments with that `userId`. A new account starts empty and sees only its own bookings; the demo account owns the 5 sample appointments.
+- `/appointments`, `/appointments/new`, and `/profile` are protected routes.
 
-This is a demo-only auth layer for the training project. It is not a replacement for a real server-side auth system. Per-account filtering is done in the app layer for the demo (the rules are open), so do not use it for real patient data.
+### Enable Email/Password in Firebase Console
+
+The Email/Password provider is already enabled for project `sublime-formula-461415-v7`. To enable it on another Firebase project:
+
+1. Open **Firebase Console → Authentication → Sign-in method**.
+2. Click **Email/Password**.
+3. Turn on **Enable** and click **Save**.
+4. Open **Authentication → Users** to see accounts after they register in the app.
+
+### Offline fallback (no Firebase config)
+
+When the `VITE_FIREBASE_*` values are empty (local `json-server` mode), the app falls back to local authentication: accounts are stored in `localStorage` under `medicare-auth-store` and passwords are hashed with SHA-256 via Web Crypto. This fallback is for offline development only.
+
+> Security rules are intentionally open for this training demo. Per-account appointment filtering is done in the app layer (the rules are open), so do not use it for real patient data.
 
 ---
 
@@ -340,7 +355,7 @@ Appointment object shape:
 - **React Hook Form:** used for the booking form, the reschedule modal, the login/register forms, and the profile form, with visible validation messages.
 - **Zustand:**
   - `medicare-app-store`: `favorites`, `theme`, and `profile` (persisted)
-  - `medicare-auth-store`: local `users` and `currentUser` (persisted)
+  - `medicare-auth-store`: `currentUser` (from Firebase Authentication) plus local fallback users in offline mode
   - Local UI state (filters, sorting, pagination, modals, loading flags) stays inside components.
 
 ---

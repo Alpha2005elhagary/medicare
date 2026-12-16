@@ -67,8 +67,8 @@ export function Component() {
     addToast('Profile saved successfully.', 'success');
   };
 
-  const handleSignOut = () => {
-    signOut();
+  const handleSignOut = async () => {
+    await signOut();
     addToast('Signed out successfully.', 'info');
   };
 

@@ -1,4 +1,5 @@
 import { initializeApp } from 'firebase/app';
+import { getAuth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 
 const firebaseConfig = {
@@ -18,5 +19,8 @@ export const isFirebaseMode = Boolean(
 const app = isFirebaseMode ? initializeApp(firebaseConfig) : null;
 
 export const db = isFirebaseMode ? getFirestore(app) : null;
+
+/** Firebase Authentication (Email/Password) is used in Firebase mode. */
+export const auth = isFirebaseMode ? getAuth(app) : null;
 
 export default app;

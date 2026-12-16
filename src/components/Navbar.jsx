@@ -25,9 +25,9 @@ export default function Navbar() {
 
   const closeMenu = () => setOpen(false);
 
-  const handleSignOut = () => {
+  const handleSignOut = async () => {
     closeMenu();
-    signOut();
+    await signOut();
     addToast('Signed out successfully.', 'info');
   };
 
