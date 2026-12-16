@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form';
 import { useToast } from '../components/ToastProvider';
 import { fetchDoctors } from '../services/api';
 import { useAppStore } from '../stores/useAppStore';
+import { useAuthStore } from '../stores/useAuthStore';
 import { initials } from '../utils/format';
 
 export function Component() {
@@ -15,6 +16,8 @@ export function Component() {
   const theme = useAppStore((state) => state.theme);
   const setTheme = useAppStore((state) => state.setTheme);
   const { addToast } = useToast();
+  const currentUser = useAuthStore((state) => state.currentUser);
+  const signOut = useAuthStore((state) => state.signOut);
 
   const [favoriteDoctors, setFavoriteDoctors] = useState([]);
   const [favoritesLoading, setFavoritesLoading] = useState(false);
@@ -62,6 +65,11 @@ export function Component() {
       phone: values.phone.trim(),
     });
     addToast('Profile saved successfully.', 'success');
+  };
+
+  const handleSignOut = () => {
+    signOut();
+    addToast('Signed out successfully.', 'info');
   };
 
   return (
@@ -171,6 +179,26 @@ export function Component() {
         </form>
 
         <div className="profile-side">
+          <section className="info-card">
+            <h2>Signed In Account</h2>
+            <div className="account-row">
+              <span className="profile-avatar" aria-hidden="true">
+                {initials(currentUser?.name || profile.fullName) || 'AM'}
+              </span>
+              <div>
+                <strong>{currentUser?.name || profile.fullName}</strong>
+                <p className="muted">{currentUser?.email}</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              className="btn btn-outline btn-sm btn-block"
+              onClick={handleSignOut}
+            >
+              Sign Out
+            </button>
+          </section>
+
           <section className="info-card">
             <h2>Appearance</h2>
             <p className="muted">

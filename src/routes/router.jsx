@@ -1,5 +1,6 @@
 import { createBrowserRouter } from 'react-router-dom';
 import Layout from '../components/Layout';
+import ProtectedRoute from '../components/ProtectedRoute';
 
 const router = createBrowserRouter([
   {
@@ -15,16 +16,29 @@ const router = createBrowserRouter([
         lazy: () => import('../pages/DoctorDetailsPage'),
       },
       {
-        path: 'appointments',
-        lazy: () => import('../pages/AppointmentsPage'),
+        path: 'login',
+        lazy: () => import('../pages/LoginPage'),
       },
       {
-        path: 'appointments/new',
-        lazy: () => import('../pages/BookAppointmentPage'),
+        path: 'register',
+        lazy: () => import('../pages/RegisterPage'),
       },
       {
-        path: 'profile',
-        lazy: () => import('../pages/ProfilePage'),
+        element: <ProtectedRoute />,
+        children: [
+          {
+            path: 'appointments',
+            lazy: () => import('../pages/AppointmentsPage'),
+          },
+          {
+            path: 'appointments/new',
+            lazy: () => import('../pages/BookAppointmentPage'),
+          },
+          {
+            path: 'profile',
+            lazy: () => import('../pages/ProfilePage'),
+          },
+        ],
       },
       {
         path: '*',

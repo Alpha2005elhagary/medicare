@@ -5,6 +5,7 @@ import { ErrorMessage, PageLoader, Spinner } from '../components/Feedback';
 import { useToast } from '../components/ToastProvider';
 import { createAppointment, fetchDoctors } from '../services/api';
 import { useAppStore } from '../stores/useAppStore';
+import { useAuthStore } from '../stores/useAuthStore';
 import {
   DEFAULT_SLOTS,
   formatDate,
@@ -17,6 +18,7 @@ export function Component() {
   const navigate = useNavigate();
   const { addToast } = useToast();
   const profile = useAppStore((state) => state.profile);
+  const currentUser = useAuthStore((state) => state.currentUser);
 
   const preselectedDoctorId = searchParams.get('doctorId') || '';
   const preselectedTime = searchParams.get('time') || '';
@@ -35,8 +37,8 @@ export function Component() {
     formState: { errors, isSubmitting },
   } = useForm({
     defaultValues: {
-      patientName: profile.fullName || '',
-      email: profile.email || '',
+      patientName: profile.fullName?.trim() || currentUser?.name || '',
+      email: profile.email?.trim() || currentUser?.email || '',
       phone: profile.phone || '',
       doctorId: preselectedDoctorId,
       date: '',
@@ -151,6 +153,11 @@ export function Component() {
           Fill in your details and pick a convenient date and time. Fields marked
           * are required.
         </p>
+        {currentUser && (
+          <p className="hint">
+            Booking as <strong>{currentUser.name}</strong> ({currentUser.email})
+          </p>
+        )}
       </div>
 
       <div className="booking-layout">

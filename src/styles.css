@@ -567,8 +567,8 @@ textarea {
 
 .filter-panel {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  flex-direction: column;
+  align-items: stretch;
   gap: 12px;
   margin-bottom: 24px;
   padding: 16px;
@@ -580,7 +580,7 @@ textarea {
 
 .search-box {
   position: relative;
-  flex: 1 1 280px;
+  width: 100%;
 }
 
 .search-icon {
@@ -628,9 +628,10 @@ textarea {
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
+  width: 100%;
 }
 
-.select-input {
+.input.select-input {
   width: auto;
   min-width: 190px;
 }
@@ -1890,6 +1891,283 @@ textarea.input {
   margin-top: 12px;
 }
 
+/* ------------------------- Auth ------------------------- */
+
+.auth-wrap {
+  display: flex;
+  justify-content: center;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 480px;
+  padding: 32px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  animation: fade-up 0.3s ease backwards;
+}
+
+.auth-card h1 {
+  margin: 0 0 8px;
+  font-size: clamp(1.5rem, 3vw, 1.8rem);
+  font-weight: 800;
+  letter-spacing: -0.015em;
+}
+
+.auth-card > p {
+  margin: 0 0 18px;
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+.demo-hint {
+  margin: 8px 0 0;
+  text-align: center;
+}
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.divider::before,
+.divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+.auth-card form .form-group + .form-group {
+  margin-top: 14px;
+}
+
+.auth-card form button[type='submit'] {
+  margin-top: 18px;
+}
+
+.auth-switch {
+  margin: 18px 0 0 !important;
+  text-align: center;
+  color: var(--text-soft);
+  font-size: 0.88rem !important;
+}
+
+.auth-switch a {
+  color: var(--primary);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.auth-switch a:hover {
+  text-decoration: underline;
+}
+
+.info-banner {
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+/* ------------------------- Navbar account ------------------------- */
+
+.nav-account {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: 4px;
+  padding-left: 10px;
+  border-left: 1px solid var(--border);
+}
+
+.nav-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: linear-gradient(135deg, var(--primary), var(--primary-strong));
+  color: var(--on-primary);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.nav-username {
+  max-width: 96px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+/* ------------------------- Pagination & list toolbar ------------------------- */
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 26px;
+}
+
+.page-numbers {
+  display: flex;
+  gap: 6px;
+}
+
+.page-btn {
+  min-width: 38px;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--text-soft);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.page-btn:hover:not(:disabled) {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.page-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.page-btn.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+}
+
+.list-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.list-toolbar .tabs {
+  margin-bottom: 0;
+}
+
+.sort-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-soft);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.sort-control .select-input {
+  width: auto;
+  min-width: 170px;
+}
+
+/* ------------------------- Account card ------------------------- */
+
+.account-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.account-row strong {
+  display: block;
+  font-size: 0.95rem;
+}
+
+.account-row p {
+  margin: 0;
+  font-size: 0.82rem;
+  word-break: break-word;
+}
+
+/* ------------------------- Extra skeletons & animations ------------------------- */
+
+.sk-avatar-sm {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+}
+
+.sk-details-avatar {
+  width: 132px;
+  height: 132px;
+  border-radius: 28px;
+}
+
+.appointment-card.skeleton-card {
+  gap: 12px;
+}
+
+.info-card.skeleton-card,
+.profile-card.skeleton-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.profile-card.skeleton-card {
+  align-items: center;
+}
+
+.doctor-card,
+.appointment-card,
+.info-card,
+.form-card,
+.profile-card {
+  animation: fade-up 0.3s ease backwards;
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 /* ------------------------- Responsive ------------------------- */
 
 @media (max-width: 960px) {
@@ -1946,6 +2224,17 @@ textarea.input {
   .theme-toggle {
     align-self: flex-start;
     margin: 4px 0 0;
+  }
+
+  .nav-account {
+    margin: 6px 0 0;
+    padding: 10px 0 0;
+    border-left: none;
+    border-top: 1px solid var(--border);
+  }
+
+  .nav-account .btn {
+    margin-left: auto;
   }
 }
 
@@ -2005,14 +2294,16 @@ textarea.input {
     width: 100%;
   }
 
-  .select-input {
+  .input.select-input {
     flex: 1;
     min-width: 0;
+    width: auto;
   }
 
-  .search-box {
-    flex-basis: 100%;
+  .filter-controls .checkbox-label {
+    width: 100%;
   }
+
 
   .page-heading-row {
     align-items: stretch;
@@ -2034,5 +2325,34 @@ textarea.input {
     right: 12px;
     bottom: 12px;
     width: calc(100vw - 24px);
+  }
+
+  .auth-card {
+    padding: 22px;
+  }
+
+  .list-toolbar {
+    align-items: stretch;
+  }
+
+  .sort-control {
+    justify-content: space-between;
+    width: 100%;
+  }
+
+  .sort-control .select-input {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .pagination {
+    gap: 6px;
+  }
+
+  .page-btn {
+    min-width: 34px;
+    height: 34px;
+    padding: 0 9px;
+    font-size: 0.8rem;
   }
 }

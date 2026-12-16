@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { useAppStore } from '../stores/useAppStore';
+import { useAuthStore } from '../stores/useAuthStore';
+import { useToast } from './ToastProvider';
+import { initials } from '../utils/format';
 
 const links = [
   { to: '/', label: 'Doctors', end: true },
@@ -11,11 +14,22 @@ const links = [
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
+  const { addToast } = useToast();
+
   const favorites = useAppStore((state) => state.favorites);
   const theme = useAppStore((state) => state.theme);
   const toggleTheme = useAppStore((state) => state.toggleTheme);
 
+  const currentUser = useAuthStore((state) => state.currentUser);
+  const signOut = useAuthStore((state) => state.signOut);
+
   const closeMenu = () => setOpen(false);
+
+  const handleSignOut = () => {
+    closeMenu();
+    signOut();
+    addToast('Signed out successfully.', 'info');
+  };
 
   return (
     <header className="navbar">
@@ -61,6 +75,32 @@ export default function Navbar() {
               )}
             </NavLink>
           ))}
+
+          {currentUser ? (
+            <div className="nav-account">
+              <span className="nav-avatar" aria-hidden="true">
+                {initials(currentUser.name)}
+              </span>
+              <span className="nav-username" title={currentUser.email}>
+                {currentUser.name.split(' ')[0]}
+              </span>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={handleSignOut}
+              >
+                Sign Out
+              </button>
+            </div>
+          ) : (
+            <NavLink
+              to="/login"
+              onClick={closeMenu}
+              className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+            >
+              Sign In
+            </NavLink>
+          )}
 
           <button
             type="button"
