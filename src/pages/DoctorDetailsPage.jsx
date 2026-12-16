@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
+  DoctorDetailsSkeleton,
   EmptyState,
   ErrorMessage,
-  PageLoader,
 } from '../components/Feedback';
 import { fetchDoctorById } from '../services/api';
 import { useAppStore } from '../stores/useAppStore';
@@ -50,7 +50,10 @@ export function Component() {
   if (loading) {
     return (
       <div className="container page-section">
-        <PageLoader label="Loading doctor profile..." />
+        <Link to="/" className="back-link">
+          ← Back to all doctors
+        </Link>
+        <DoctorDetailsSkeleton />
       </div>
     );
   }

@@ -3,10 +3,11 @@ import { Link } from 'react-router-dom';
 import AppointmentCard from '../components/AppointmentCard';
 import ConfirmDialog from '../components/ConfirmDialog';
 import RescheduleModal from '../components/RescheduleModal';
+import Pagination from '../components/Pagination';
 import {
+  AppointmentCardSkeleton,
   EmptyState,
   ErrorMessage,
-  PageLoader,
 } from '../components/Feedback';
 import { useToast } from '../components/ToastProvider';
 import {
@@ -21,13 +22,7 @@ import {
   todayISO,
 } from '../utils/format';
 
-function sortAppointments(list) {
-  return [...list].sort(
-    (a, b) =>
-      (a.date || '').localeCompare(b.date || '') ||
-      timeToMinutes(a.time) - timeToMinutes(b.time)
-  );
-}
+const PAGE_SIZE = 4;
 
 const TABS = [
   { id: 'all', label: 'All' },
@@ -35,11 +30,40 @@ const TABS = [
   { id: 'past', label: 'Past' },
 ];
 
+const SORTS = [
+  { id: 'date-asc', label: 'Date: soonest first' },
+  { id: 'date-desc', label: 'Date: latest first' },
+  { id: 'created-desc', label: 'Recently booked' },
+];
+
+function sortAppointments(list, sortBy) {
+  const copy = [...list];
+  if (sortBy === 'date-desc') {
+    return copy.sort(
+      (a, b) =>
+        (b.date || '').localeCompare(a.date || '') ||
+        timeToMinutes(b.time) - timeToMinutes(a.time)
+    );
+  }
+  if (sortBy === 'created-desc') {
+    return copy.sort((a, b) =>
+      (b.createdAt || '').localeCompare(a.createdAt || '')
+    );
+  }
+  return copy.sort(
+    (a, b) =>
+      (a.date || '').localeCompare(b.date || '') ||
+      timeToMinutes(a.time) - timeToMinutes(b.time)
+  );
+}
+
 export function Component() {
   const [appointments, setAppointments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [activeTab, setActiveTab] = useState('all');
+  const [sortBy, setSortBy] = useState('date-asc');
+  const [page, setPage] = useState(1);
   const [appointmentToEdit, setAppointmentToEdit] = useState(null);
   const [appointmentToDelete, setAppointmentToDelete] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -65,6 +89,10 @@ export function Component() {
     loadAppointments();
   }, [loadAppointments]);
 
+  useEffect(() => {
+    setPage(1);
+  }, [activeTab, sortBy]);
+
   const counts = useMemo(
     () => ({
       all: appointments.length,
@@ -75,7 +103,7 @@ export function Component() {
   );
 
   const visibleAppointments = useMemo(() => {
-    const sorted = sortAppointments(appointments);
+    const sorted = sortAppointments(appointments, sortBy);
     if (activeTab === 'upcoming') {
       return sorted.filter((item) => item.date >= today);
     }
@@ -83,7 +111,15 @@ export function Component() {
       return sorted.filter((item) => item.date < today);
     }
     return sorted;
-  }, [appointments, activeTab, today]);
+  }, [appointments, activeTab, sortBy, today]);
+
+  const totalPages = Math.max(1, Math.ceil(visibleAppointments.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const pageStart = (currentPage - 1) * PAGE_SIZE;
+  const pagedAppointments = visibleAppointments.slice(
+    pageStart,
+    pageStart + PAGE_SIZE
+  );
 
   const handleReschedule = async (values) => {
     if (!appointmentToEdit) return;
@@ -145,7 +181,11 @@ export function Component() {
       </div>
 
       {loading ? (
-        <PageLoader label="Loading appointments..." />
+        <div className="appointment-list" aria-label="Loading appointments">
+          {Array.from({ length: 3 }).map((_, index) => (
+            <AppointmentCardSkeleton key={index} />
+          ))}
+        </div>
       ) : error ? (
         <ErrorMessage
           title="Could not load appointments"
@@ -165,20 +205,38 @@ export function Component() {
         />
       ) : (
         <>
-          <div className="tabs" role="tablist" aria-label="Filter appointments">
-            {TABS.map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={activeTab === tab.id}
-                className={`tab ${activeTab === tab.id ? 'active' : ''}`}
-                onClick={() => setActiveTab(tab.id)}
+          <div className="list-toolbar">
+            <div className="tabs" role="tablist" aria-label="Filter appointments">
+              {TABS.map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === tab.id}
+                  className={`tab ${activeTab === tab.id ? 'active' : ''}`}
+                  onClick={() => setActiveTab(tab.id)}
+                >
+                  {tab.label}
+                  <span className="tab-count">{counts[tab.id]}</span>
+                </button>
+              ))}
+            </div>
+
+            <label className="sort-control" htmlFor="appointment-sort">
+              <span>Sort by</span>
+              <select
+                id="appointment-sort"
+                className="input select-input"
+                value={sortBy}
+                onChange={(event) => setSortBy(event.target.value)}
               >
-                {tab.label}
-                <span className="tab-count">{counts[tab.id]}</span>
-              </button>
-            ))}
+                {SORTS.map((option) => (
+                  <option key={option.id} value={option.id}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
           </div>
 
           {visibleAppointments.length === 0 ? (
@@ -197,17 +255,24 @@ export function Component() {
               }
             />
           ) : (
-            <div className="appointment-list">
-              {visibleAppointments.map((appointment) => (
-                <AppointmentCard
-                  key={appointment.id}
-                  appointment={appointment}
-                  busy={saving || deleting}
-                  onReschedule={setAppointmentToEdit}
-                  onCancel={setAppointmentToDelete}
-                />
-              ))}
-            </div>
+            <>
+              <div className="appointment-list">
+                {pagedAppointments.map((appointment) => (
+                  <AppointmentCard
+                    key={appointment.id}
+                    appointment={appointment}
+                    busy={saving || deleting}
+                    onReschedule={setAppointmentToEdit}
+                    onCancel={setAppointmentToDelete}
+                  />
+                ))}
+              </div>
+              <Pagination
+                page={currentPage}
+                totalPages={totalPages}
+                onChange={setPage}
+              />
+            </>
           )}
         </>
       )}

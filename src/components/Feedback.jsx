@@ -54,3 +54,41 @@ export function DoctorCardSkeleton() {
     </div>
   );
 }
+
+export function AppointmentCardSkeleton() {
+  return (
+    <div className="appointment-card skeleton-card" aria-hidden="true">
+      <div className="skeleton sk-avatar-sm" />
+      <div className="skeleton sk-line sk-line-md" />
+      <div className="skeleton sk-line sk-line-sm" />
+      <div className="skeleton sk-line" />
+      <div className="skeleton sk-line sk-line-btn" />
+    </div>
+  );
+}
+
+export function DoctorDetailsSkeleton() {
+  return (
+    <div className="details-layout" aria-label="Loading doctor profile">
+      <div className="profile-card skeleton-card" aria-hidden="true">
+        <div className="skeleton sk-details-avatar" />
+        <div className="skeleton sk-line sk-line-sm" />
+        <div className="skeleton sk-line sk-line-md" />
+        <div className="skeleton sk-line" />
+        <div className="skeleton sk-line sk-line-btn" />
+      </div>
+      <div className="details-main">
+        <div className="info-card skeleton-card" aria-hidden="true">
+          <div className="skeleton sk-line sk-line-lg" />
+          <div className="skeleton sk-line" />
+          <div className="skeleton sk-line" />
+          <div className="skeleton sk-line sk-line-md" />
+        </div>
+        <div className="info-card skeleton-card" aria-hidden="true">
+          <div className="skeleton sk-line sk-line-md" />
+          <div className="skeleton sk-line sk-line-sm" />
+        </div>
+      </div>
+    </div>
+  );
+}

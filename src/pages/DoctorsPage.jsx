@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import DoctorCard from '../components/DoctorCard';
+import Pagination from '../components/Pagination';
 import {
   DoctorCardSkeleton,
   EmptyState,
@@ -11,6 +12,18 @@ import { useAppStore } from '../stores/useAppStore';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { getApiErrorMessage } from '../utils/format';
 
+const PAGE_SIZE = 6;
+
+const SORTERS = {
+  'name-asc': (a, b) => a.name.localeCompare(b.name),
+  'rating-desc': (a, b) =>
+    Number(b.rating) - Number(a.rating) || a.name.localeCompare(b.name),
+  'experience-desc': (a, b) =>
+    Number(b.experience) - Number(a.experience) || a.name.localeCompare(b.name),
+  'fee-asc': (a, b) =>
+    Number(a.fee) - Number(b.fee) || a.name.localeCompare(b.name),
+};
+
 export function Component() {
   const [doctors, setDoctors] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -18,6 +31,8 @@ export function Component() {
   const [searchTerm, setSearchTerm] = useState('');
   const [specialty, setSpecialty] = useState('All');
   const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const [sortBy, setSortBy] = useState('name-asc');
+  const [page, setPage] = useState(1);
 
   const favorites = useAppStore((state) => state.favorites);
   const debouncedSearch = useDebouncedValue(searchTerm, 200);
@@ -46,7 +61,7 @@ export function Component() {
 
   const filteredDoctors = useMemo(() => {
     const query = debouncedSearch.trim().toLowerCase();
-    return doctors.filter((doctor) => {
+    const result = doctors.filter((doctor) => {
       const matchesName =
         !query || doctor.name.toLowerCase().includes(query);
       const matchesSpecialty =
@@ -55,7 +70,12 @@ export function Component() {
         !favoritesOnly || favorites.includes(doctor.id);
       return matchesName && matchesSpecialty && matchesFavorite;
     });
-  }, [doctors, debouncedSearch, specialty, favoritesOnly, favorites]);
+    return [...result].sort(SORTERS[sortBy] || SORTERS['name-asc']);
+  }, [doctors, debouncedSearch, specialty, favoritesOnly, favorites, sortBy]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [debouncedSearch, specialty, favoritesOnly, sortBy]);
 
   const hasFilters =
     searchTerm.trim() !== '' || specialty !== 'All' || favoritesOnly;
@@ -65,6 +85,13 @@ export function Component() {
     setSpecialty('All');
     setFavoritesOnly(false);
   };
+
+  const totalPages = Math.max(1, Math.ceil(filteredDoctors.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const pageStart = (currentPage - 1) * PAGE_SIZE;
+  const visibleDoctors = filteredDoctors.slice(pageStart, pageStart + PAGE_SIZE);
+  const rangeStart = filteredDoctors.length === 0 ? 0 : pageStart + 1;
+  const rangeEnd = Math.min(pageStart + PAGE_SIZE, filteredDoctors.length);
 
   return (
     <>
@@ -108,12 +135,12 @@ export function Component() {
           <div>
             <h2>Our Doctors</h2>
             <p className="muted">
-              Use search or pick a specialty to find the right specialist.
+              Use search, filters, or sorting to find the right specialist.
             </p>
           </div>
           {!loading && !error && (
             <span className="results-count">
-              Showing {filteredDoctors.length} of {doctors.length} doctors
+              Showing {rangeStart}–{rangeEnd} of {filteredDoctors.length} doctors
             </span>
           )}
         </div>
@@ -173,6 +200,21 @@ export function Component() {
               ))}
             </select>
 
+            <label className="sr-only" htmlFor="doctor-sort">
+              Sort doctors
+            </label>
+            <select
+              id="doctor-sort"
+              className="input select-input"
+              value={sortBy}
+              onChange={(event) => setSortBy(event.target.value)}
+            >
+              <option value="name-asc">Name A–Z</option>
+              <option value="rating-desc">Highest rated</option>
+              <option value="experience-desc">Most experienced</option>
+              <option value="fee-asc">Lowest fee</option>
+            </select>
+
             <label className="checkbox-label">
               <input
                 type="checkbox"
@@ -192,7 +234,7 @@ export function Component() {
 
         {loading ? (
           <div className="doctor-grid" aria-label="Loading doctors">
-            {Array.from({ length: 6 }).map((_, index) => (
+            {Array.from({ length: PAGE_SIZE }).map((_, index) => (
               <DoctorCardSkeleton key={index} />
             ))}
           </div>
@@ -228,11 +270,18 @@ export function Component() {
             }
           />
         ) : (
-          <div className="doctor-grid">
-            {filteredDoctors.map((doctor) => (
-              <DoctorCard key={doctor.id} doctor={doctor} />
-            ))}
-          </div>
+          <>
+            <div className="doctor-grid" key={`${currentPage}-${sortBy}-${specialty}-${debouncedSearch}`}>
+              {visibleDoctors.map((doctor) => (
+                <DoctorCard key={doctor.id} doctor={doctor} />
+              ))}
+            </div>
+            <Pagination
+              page={currentPage}
+              totalPages={totalPages}
+              onChange={setPage}
+            />
+          </>
         )}
       </section>
     </>
