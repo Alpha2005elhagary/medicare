@@ -6,7 +6,9 @@ import {
   doc,
   getDoc,
   getDocs,
+  query,
   updateDoc,
+  where,
 } from 'firebase/firestore';
 import { db, isFirebaseMode } from './firebase';
 
@@ -57,6 +59,7 @@ function mapAppointmentDoc(snapshot) {
     referredBy: data.referredBy || '',
     status: data.status || 'confirmed',
     createdAt: data.createdAt || '',
+    userId: data.userId || '',
   };
 }
 
@@ -84,12 +87,17 @@ export const fetchDoctorById = async (id) => {
 
 /* ---------- Appointments ---------- */
 
-export const fetchAppointments = async () => {
+export const fetchAppointments = async (userId) => {
+  if (!userId) return [];
   if (isFirebaseMode) {
-    const snapshot = await getDocs(collection(db, 'appointments'));
+    const appointmentsQuery = query(
+      collection(db, 'appointments'),
+      where('userId', '==', userId)
+    );
+    const snapshot = await getDocs(appointmentsQuery);
     return snapshot.docs.map(mapAppointmentDoc);
   }
-  const { data } = await localApi.get('/appointments');
+  const { data } = await localApi.get('/appointments', { params: { userId } });
   return data;
 };
 

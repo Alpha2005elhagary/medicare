@@ -10,6 +10,7 @@ import {
   ErrorMessage,
 } from '../components/Feedback';
 import { useToast } from '../components/ToastProvider';
+import { useAuthStore } from '../stores/useAuthStore';
 import {
   deleteAppointment,
   fetchAppointments,
@@ -69,6 +70,8 @@ export function Component() {
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const { addToast } = useToast();
+  const currentUser = useAuthStore((state) => state.currentUser);
+  const userId = currentUser?.email || '';
 
   const today = todayISO();
 
@@ -76,18 +79,24 @@ export function Component() {
     setLoading(true);
     setError('');
     try {
-      const data = await fetchAppointments();
+      const data = await fetchAppointments(userId);
       setAppointments(Array.isArray(data) ? data : []);
     } catch (err) {
       setError(getApiErrorMessage(err, 'Could not load your appointments.'));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [userId]);
 
   useEffect(() => {
     loadAppointments();
   }, [loadAppointments]);
+
+  useEffect(() => {
+    setPage(1);
+    setActiveTab('all');
+    setSortBy('date-asc');
+  }, [userId]);
 
   useEffect(() => {
     setPage(1);

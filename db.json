@@ -9,8 +9,17 @@
       "rating": 4.9,
       "fee": 45,
       "description": "Board-certified cardiologist focused on preventive heart care, hypertension management, and long-term cardiac health.",
-      "workingDays": ["Mon", "Wed", "Fri"],
-      "slots": ["09:00 AM", "11:00 AM", "02:00 PM", "04:00 PM"]
+      "workingDays": [
+        "Mon",
+        "Wed",
+        "Fri"
+      ],
+      "slots": [
+        "09:00 AM",
+        "11:00 AM",
+        "02:00 PM",
+        "04:00 PM"
+      ]
     },
     {
       "id": 2,
@@ -21,8 +30,16 @@
       "rating": 4.8,
       "fee": 35,
       "description": "Dermatologist treating acne, eczema, and skin allergies with a gentle, evidence-based approach.",
-      "workingDays": ["Sun", "Tue", "Thu"],
-      "slots": ["10:00 AM", "12:30 PM", "04:00 PM"]
+      "workingDays": [
+        "Sun",
+        "Tue",
+        "Thu"
+      ],
+      "slots": [
+        "10:00 AM",
+        "12:30 PM",
+        "04:00 PM"
+      ]
     },
     {
       "id": 3,
@@ -33,8 +50,16 @@
       "rating": 4.9,
       "fee": 30,
       "description": "Pediatrician who cares for newborns, children, and teens, with a special interest in childhood nutrition.",
-      "workingDays": ["Mon", "Tue", "Thu"],
-      "slots": ["09:30 AM", "01:00 PM", "03:30 PM"]
+      "workingDays": [
+        "Mon",
+        "Tue",
+        "Thu"
+      ],
+      "slots": [
+        "09:30 AM",
+        "01:00 PM",
+        "03:30 PM"
+      ]
     },
     {
       "id": 4,
@@ -45,8 +70,16 @@
       "rating": 4.7,
       "fee": 50,
       "description": "Orthopedic surgeon helping patients recover from sports injuries, joint pain, and fractures.",
-      "workingDays": ["Mon", "Wed", "Sat"],
-      "slots": ["08:30 AM", "11:00 AM", "05:00 PM"]
+      "workingDays": [
+        "Mon",
+        "Wed",
+        "Sat"
+      ],
+      "slots": [
+        "08:30 AM",
+        "11:00 AM",
+        "05:00 PM"
+      ]
     },
     {
       "id": 5,
@@ -57,8 +90,16 @@
       "rating": 4.8,
       "fee": 55,
       "description": "Neurologist experienced in migraine care, sleep disorders, and nerve pain assessment.",
-      "workingDays": ["Tue", "Thu", "Sat"],
-      "slots": ["10:00 AM", "02:30 PM", "06:00 PM"]
+      "workingDays": [
+        "Tue",
+        "Thu",
+        "Sat"
+      ],
+      "slots": [
+        "10:00 AM",
+        "02:30 PM",
+        "06:00 PM"
+      ]
     },
     {
       "id": 6,
@@ -69,8 +110,19 @@
       "rating": 4.6,
       "fee": 25,
       "description": "Family physician providing routine checkups, vaccinations, and care for everyday health concerns.",
-      "workingDays": ["Mon", "Tue", "Wed", "Thu", "Fri"],
-      "slots": ["09:00 AM", "11:30 AM", "01:30 PM", "04:30 PM"]
+      "workingDays": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri"
+      ],
+      "slots": [
+        "09:00 AM",
+        "11:30 AM",
+        "01:30 PM",
+        "04:30 PM"
+      ]
     },
     {
       "id": 7,
@@ -81,8 +133,16 @@
       "rating": 4.8,
       "fee": 40,
       "description": "Eye specialist offering vision checks, dry-eye treatment, and screening for eye diseases.",
-      "workingDays": ["Sun", "Wed", "Thu"],
-      "slots": ["09:00 AM", "12:00 PM", "03:00 PM"]
+      "workingDays": [
+        "Sun",
+        "Wed",
+        "Thu"
+      ],
+      "slots": [
+        "09:00 AM",
+        "12:00 PM",
+        "03:00 PM"
+      ]
     },
     {
       "id": 8,
@@ -93,8 +153,16 @@
       "rating": 4.5,
       "fee": 35,
       "description": "Ear, nose, and throat specialist treating sinus problems, hearing issues, and sore throats.",
-      "workingDays": ["Tue", "Fri", "Sat"],
-      "slots": ["10:30 AM", "01:30 PM", "04:00 PM"]
+      "workingDays": [
+        "Tue",
+        "Fri",
+        "Sat"
+      ],
+      "slots": [
+        "10:30 AM",
+        "01:30 PM",
+        "04:00 PM"
+      ]
     },
     {
       "id": 9,
@@ -105,8 +173,16 @@
       "rating": 4.7,
       "fee": 40,
       "description": "Endocrinologist helping patients manage diabetes, thyroid conditions, and hormonal health.",
-      "workingDays": ["Sun", "Mon", "Wed"],
-      "slots": ["09:00 AM", "11:30 AM", "03:00 PM"]
+      "workingDays": [
+        "Sun",
+        "Mon",
+        "Wed"
+      ],
+      "slots": [
+        "09:00 AM",
+        "11:30 AM",
+        "03:00 PM"
+      ]
     },
     {
       "id": 10,
@@ -117,8 +193,16 @@
       "rating": 4.8,
       "fee": 45,
       "description": "Gastroenterologist treating digestive issues, acid reflux, and liver health with a practical care plan.",
-      "workingDays": ["Mon", "Tue", "Thu"],
-      "slots": ["10:00 AM", "12:30 PM", "04:30 PM"]
+      "workingDays": [
+        "Mon",
+        "Tue",
+        "Thu"
+      ],
+      "slots": [
+        "10:00 AM",
+        "12:30 PM",
+        "04:30 PM"
+      ]
     },
     {
       "id": 11,
@@ -129,8 +213,16 @@
       "rating": 4.9,
       "fee": 50,
       "description": "Psychiatrist supporting anxiety, stress, sleep problems, and mood disorders with a compassionate approach.",
-      "workingDays": ["Tue", "Wed", "Sat"],
-      "slots": ["11:00 AM", "01:00 PM", "05:00 PM"]
+      "workingDays": [
+        "Tue",
+        "Wed",
+        "Sat"
+      ],
+      "slots": [
+        "11:00 AM",
+        "01:00 PM",
+        "05:00 PM"
+      ]
     },
     {
       "id": 12,
@@ -141,8 +233,16 @@
       "rating": 4.6,
       "fee": 42,
       "description": "Rheumatologist focused on joint pain, arthritis, and autoimmune conditions.",
-      "workingDays": ["Sun", "Thu", "Sat"],
-      "slots": ["09:30 AM", "12:00 PM", "02:30 PM"]
+      "workingDays": [
+        "Sun",
+        "Thu",
+        "Sat"
+      ],
+      "slots": [
+        "09:30 AM",
+        "12:00 PM",
+        "02:30 PM"
+      ]
     }
   ],
   "appointments": [
@@ -159,7 +259,8 @@
       "note": "Routine checkup for my daughter.",
       "referredBy": "",
       "status": "confirmed",
-      "createdAt": "2026-12-15T10:00:00.000Z"
+      "createdAt": "2026-12-15T10:00:00.000Z",
+      "userId": "demo@medicare.app"
     },
     {
       "id": "2",
@@ -174,7 +275,8 @@
       "note": "Follow-up visit and blood pressure check.",
       "referredBy": "",
       "status": "confirmed",
-      "createdAt": "2026-12-15T10:05:00.000Z"
+      "createdAt": "2026-12-15T10:05:00.000Z",
+      "userId": "demo@medicare.app"
     },
     {
       "id": "3",
@@ -189,7 +291,8 @@
       "note": "Annual checkup and blood test review.",
       "referredBy": "",
       "status": "confirmed",
-      "createdAt": "2026-12-15T10:10:00.000Z"
+      "createdAt": "2026-12-15T10:10:00.000Z",
+      "userId": "demo@medicare.app"
     },
     {
       "id": "4",
@@ -204,7 +307,8 @@
       "note": "Eye strain from long screen hours.",
       "referredBy": "",
       "status": "confirmed",
-      "createdAt": "2026-12-14T09:00:00.000Z"
+      "createdAt": "2026-12-14T09:00:00.000Z",
+      "userId": "demo@medicare.app"
     },
     {
       "id": "5",
@@ -219,7 +323,8 @@
       "note": "First consultation for stress and sleep.",
       "referredBy": "",
       "status": "confirmed",
-      "createdAt": "2026-12-15T10:15:00.000Z"
+      "createdAt": "2026-12-15T10:15:00.000Z",
+      "userId": "demo@medicare.app"
     }
   ]
 }

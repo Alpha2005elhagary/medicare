@@ -25,7 +25,7 @@ Patients can browse doctors, search and filter by specialty, view doctor details
 - **Uncontrolled input example** using `useRef` (`Referred by` field in the booking form).
 - **Appointments CRUD**:
   - **Create** — `POST /appointments` (or Firestore `addDoc`) after RHF validation
-  - **Read** — `GET /appointments` (or Firestore `getDocs`) with All / Upcoming / Past tabs, sorting, and pagination (4 per page)
+  - **Read** — `GET /appointments?userId=<email>` (or Firestore query `where('userId', '==', email)`) filtered to the signed-in account, with All / Upcoming / Past tabs, sorting, and pagination (4 per page)
   - **Update / Reschedule** — modal form + `PUT /appointments/:id` (or Firestore `updateDoc`)
   - **Delete / Cancel** — confirmation dialog + `DELETE /appointments/:id` (or Firestore `deleteDoc`)
 - **Toast feedback** after booking, rescheduling, cancelling, and saving the profile.
@@ -42,6 +42,7 @@ Patients can browse doctors, search and filter by specialty, view doctor details
 
 - **Firebase Firestore** hosted backend option, with rules file, CLI config, and seed script
 - **Simple authentication**: sign in, sign up, one-click demo account, sign out, and protected routes for booking, appointments, and profile
+- **Per-account appointments**: every account sees only its own bookings. A new account starts with an empty appointments page and can then book its first visit; the demo account has 5 sample appointments
 - **Dark / Light theme**
 - **Favorites** persisted with Zustand
 - **Pagination** on doctors and appointments
@@ -61,6 +62,8 @@ Patients can browse doctors, search and filter by specialty, view doctor details
 | `demo@medicare.app` | `demo1234` |
 
 You can also press **Use Demo Account** on the login page, or create your own local account from the Register page.
+
+The demo account includes 5 sample appointments (4 upcoming + 1 past). Any new account starts with an empty **My Appointments** page and only sees the bookings it creates.
 
 ---
 
@@ -107,7 +110,7 @@ You can also press **Use Demo Account** on the login page, or create your own lo
 ## Project structure
 
 ```
-├── db.json                      # json-server database (12 doctors + 5 sample appointments)
+├── db.json                      # json-server database (12 doctors + 5 demo-account sample appointments)
 ├── .firebaserc                  # Firebase project alias
 ├── firebase.json                # Firebase CLI config (Firestore rules + Hosting)
 ├── firebase/
@@ -265,7 +268,7 @@ The app automatically uses Firestore when the Firebase values are set, and falls
    VITE_FIREBASE_MESSAGING_SENDER_ID=...
    VITE_FIREBASE_APP_ID=...
    ```
-4. Upload the 12 doctors and 5 sample appointments from `db.json` to Firestore:
+4. Upload the 12 doctors and 5 demo-account sample appointments from `db.json` to Firestore:
    ```bash
    npm run seed:firebase
    ```
@@ -290,8 +293,9 @@ Authentication is intentionally simple and works fully offline:
 - **Use Demo Account** signs in as `demo@medicare.app` / `demo1234`.
 - Accounts and the active session are persisted in `localStorage` under `medicare-auth-store`.
 - `/appointments`, `/appointments/new`, and `/profile` are protected routes.
+- **Per-account appointments:** every booking stores `userId` (the signed-in account email), and the app fetches only appointments with that `userId`. A new account starts empty and sees only its own bookings; the demo account owns the 5 sample appointments.
 
-This is a demo-only auth layer for the training project. It is not a replacement for a real server-side auth system.
+This is a demo-only auth layer for the training project. It is not a replacement for a real server-side auth system. Per-account filtering is done in the app layer for the demo (the rules are open), so do not use it for real patient data.
 
 ---
 
@@ -301,7 +305,7 @@ This is a demo-only auth layer for the training project. It is not a replacement
 | --- | --- | --- |
 | `GET` | `/doctors` | List all doctors |
 | `GET` | `/doctors/:id` | Get one doctor |
-| `GET` | `/appointments` | List all appointments |
+| `GET` | `/appointments?userId=<email>` | List appointments for one account |
 | `POST` | `/appointments` | Create an appointment |
 | `PUT` | `/appointments/:id` | Update / reschedule an appointment |
 | `DELETE` | `/appointments/:id` | Cancel / delete an appointment |
@@ -311,6 +315,7 @@ Appointment object shape:
 ```json
 {
   "id": "1",
+  "userId": "demo@medicare.app",
   "patientName": "Alex Morgan",
   "email": "alex.morgan@example.com",
   "phone": "+20 100 123 4567",

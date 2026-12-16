@@ -95,6 +95,7 @@ export function Component() {
 
     try {
       await createAppointment({
+        userId: currentUser?.email || '',
         patientName: values.patientName.trim(),
         email: values.email.trim(),
         phone: values.phone.trim(),
