@@ -48,7 +48,7 @@ Patients can browse doctors, search and filter by specialty, view doctor details
 - **Sorting** on doctors and appointments
 - **Debounced search**
 - **Route lazy loading**
-- **Skeleton loading UI + card animations** (with reduced-motion support)
+- **Skeleton loading UI + rich motion design**: animated hero, page transitions, staggered card reveals, hover micro-interactions, modal and toast animations, and `prefers-reduced-motion` support
 - **Time slot preselection** from the doctor details page
 - **Appointment tabs** (All / Upcoming / Past)
 
