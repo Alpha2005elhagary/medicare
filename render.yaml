@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: medicare-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      # SQL Server connection string (set in the Render dashboard, never committed).
+      - key: ConnectionStrings__DefaultConnection
+        sync: false
+      # Render generates a strong JWT signing key.
+      - key: Jwt__Key
+        generateValue: true
+      - key: Jwt__Issuer
+        value: MediCare.API
+      - key: Jwt__Audience
+        value: MediCare.Client
+      - key: Cors__AllowedOrigins__0
+        value: https://sublime-formula-461415-v7.web.app
+      - key: Cors__AllowedOrigins__1
+        value: https://sublime-formula-461415-v7.firebaseapp.com

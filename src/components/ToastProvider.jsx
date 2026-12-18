@@ -31,18 +31,26 @@ export function ToastProvider({ children }) {
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <div className="toast-stack" role="status" aria-live="polite">
+      <div className="fixed bottom-md right-md z-50 flex flex-col gap-sm" role="status" aria-live="polite">
         {toasts.map((toast) => (
-          <div key={toast.id} className={`toast toast-${toast.type}`}>
-            <span className="toast-dot" aria-hidden="true" />
-            <p>{toast.message}</p>
+          <div
+            key={toast.id}
+            className={`toast flex items-center gap-sm px-md py-sm rounded-md shadow-lg font-body text-body-sm text-on-primary ${
+              toast.type === 'error'
+                ? 'bg-error'
+                : toast.type === 'info'
+                  ? 'bg-secondary'
+                  : 'bg-primary'
+            }`}
+          >
+            <p className="flex-1">{toast.message}</p>
             <button
               type="button"
-              className="toast-close"
+              className="inline-flex items-center justify-center w-6 h-6 rounded-full hover:bg-on-primary/20 transition-colors"
               onClick={() => removeToast(toast.id)}
               aria-label="Dismiss notification"
             >
-              ×
+              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>
             </button>
           </div>
         ))}

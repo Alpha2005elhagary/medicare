@@ -1,17 +1,39 @@
 rules_version = '2';
 
-// MediCare demo rules (bonus Firebase backend).
-// The app uses simple client-side auth, so the anon client can read and write
-// only the two collections used by this training project.
+// MediCare Firestore rules (Firebase Auth + Firestore mode).
+// - Doctors: public read for everyone, writes only from the Firebase Console / Admin SDK.
+// - Appointments: each patient can read and manage only their own appointments
+//   (documents carry userId = account email).
+// - Booked slots: signed-in patients can read slot availability (no personal data
+//   besides the owner email needed by the rules), and each patient can write or
+//   delete only their own slot.
 service cloud.firestore {
   match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null && request.auth.token.email != null;
+    }
+
+    function isOwner(data) {
+      return signedIn() && data.userId == request.auth.token.email;
+    }
+
     match /doctors/{doctorId} {
       allow read: if true;
-      allow write: if true;
+      allow write: if false;
     }
 
     match /appointments/{appointmentId} {
-      allow read, write: if true;
+      allow read: if isOwner(resource.data);
+      allow create: if isOwner(request.resource.data);
+      allow update: if isOwner(resource.data) && isOwner(request.resource.data);
+      allow delete: if isOwner(resource.data);
+    }
+
+    match /bookedSlots/{slotId} {
+      allow read: if signedIn();
+      allow create: if isOwner(request.resource.data);
+      allow update: if isOwner(resource.data) && isOwner(request.resource.data);
+      allow delete: if isOwner(resource.data);
     }
   }
 }

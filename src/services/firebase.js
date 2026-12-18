@@ -11,10 +11,23 @@ const firebaseConfig = {
   appId: import.meta.env.VITE_FIREBASE_APP_ID || '',
 };
 
-/** Firebase mode is active when the essential Firestore config values exist. */
-export const isFirebaseMode = Boolean(
+/** Firebase config is complete enough to use Firebase Auth + Firestore. */
+export const hasFirebaseConfig = Boolean(
   firebaseConfig.apiKey && firebaseConfig.projectId
 );
+
+/**
+ * Backend selection:
+ * - VITE_BACKEND=api      -> always use the .NET API
+ * - VITE_BACKEND=firebase -> always use Firebase
+ * - unset (default)       -> Firebase when VITE_FIREBASE_* values exist, otherwise the .NET API
+ */
+export const isFirebaseMode =
+  import.meta.env.VITE_BACKEND === 'firebase'
+    ? hasFirebaseConfig
+    : import.meta.env.VITE_BACKEND === 'api'
+      ? false
+      : hasFirebaseConfig;
 
 const app = isFirebaseMode ? initializeApp(firebaseConfig) : null;
 

@@ -49,9 +49,10 @@ export function Component() {
 
   if (loading) {
     return (
-      <div className="container page-section">
-        <Link to="/" className="back-link">
-          ← Back to all doctors
+      <div className="max-w-[1280px] mx-auto px-xl py-3xl">
+        <Link to="/" className="inline-flex items-center gap-xs font-body text-label-lg text-primary hover:underline mb-xl">
+          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+          Back to all doctors
         </Link>
         <DoctorDetailsSkeleton />
       </div>
@@ -60,25 +61,21 @@ export function Component() {
 
   if (error) {
     return (
-      <div className="container page-section">
-        <ErrorMessage
-          title="Could not load doctor details"
-          message={error}
-          onRetry={loadDoctor}
-        />
+      <div className="max-w-[1280px] mx-auto px-xl py-3xl">
+        <ErrorMessage title="Could not load doctor details" message={error} onRetry={loadDoctor} />
       </div>
     );
   }
 
   if (notFound || !doctor) {
     return (
-      <div className="container page-section">
+      <div className="max-w-[1280px] mx-auto px-xl py-3xl">
         <EmptyState
           icon="🩺"
           title="Doctor not found"
           message="We could not find a doctor with this ID. It may have been removed."
           action={
-            <Link to="/" className="btn btn-primary">
+            <Link to="/" className="px-lg py-sm rounded-md bg-primary text-on-primary font-body text-label-lg hover:opacity-90 transition-opacity">
               Back to Doctors
             </Link>
           }
@@ -90,36 +87,43 @@ export function Component() {
   const isFavorite = favorites.includes(doctor.id);
 
   return (
-    <div className="container page-section">
-      <Link to="/" className="back-link">
-        ← Back to all doctors
+    <div className="max-w-[1280px] mx-auto px-xl py-3xl">
+      <Link to="/" className="inline-flex items-center gap-xs font-body text-label-lg text-primary hover:underline mb-xl">
+        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+        Back to all doctors
       </Link>
 
-      <div className="details-layout">
-        <aside className="profile-card">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-2xl items-start">
+        <aside className="lg:col-span-4 bg-surface border border-outline rounded-lg p-xl shadow-sm flex flex-col items-center text-center gap-lg">
           <img
             src={doctor.avatar}
             alt={`${doctor.name} avatar`}
-            className="details-avatar"
-            width="132"
-            height="132"
+            className="w-32 h-32 rounded-full object-cover border border-outline"
+            width="128"
+            height="128"
           />
-          <span className="chip chip-specialty">{doctor.specialty}</span>
-          <h1>{doctor.name}</h1>
-          <p className="details-rating">
+          <span className="inline-flex items-center gap-xs px-md py-xs rounded-full bg-primary-soft text-primary font-body text-label-md">
+            {doctor.specialty}
+          </span>
+          <h1 className="font-headline text-headline-md text-on-surface">{doctor.name}</h1>
+          <p className="font-body text-body-md text-on-surface-variant">
             ★ {doctor.rating} · {doctor.experience} years experience
           </p>
 
-          <div className="details-actions">
+          <div className="w-full flex flex-col gap-sm pt-md">
             <Link
               to={`/appointments/new?doctorId=${doctor.id}`}
-              className="btn btn-primary btn-block"
+              className="w-full px-lg py-sm rounded-md bg-primary text-on-primary font-body text-label-lg text-center hover:opacity-90 transition-opacity"
             >
               Book Appointment
             </Link>
             <button
               type="button"
-              className={`btn btn-outline btn-block ${isFavorite ? 'is-favorite' : ''}`}
+              className={`w-full px-lg py-sm rounded-md border font-body text-label-lg transition-colors ${
+                isFavorite
+                  ? 'bg-primary-soft text-primary border-primary'
+                  : 'bg-surface text-on-surface border-outline hover:bg-surface-container'
+              }`}
               onClick={() => toggleFavorite(doctor.id)}
               aria-pressed={isFavorite}
             >
@@ -128,52 +132,48 @@ export function Component() {
           </div>
         </aside>
 
-        <div className="details-main">
-          <section className="info-card">
-            <h2>About {doctor.name}</h2>
-            <p className="details-desc">{doctor.description}</p>
-            <div className="info-grid">
-              <div className="info-item">
-                <span className="detail-label">Specialty</span>
-                <strong>{doctor.specialty}</strong>
+        <div className="lg:col-span-8 flex flex-col gap-xl">
+          <section className="bg-surface border border-outline rounded-lg p-xl shadow-sm">
+            <h2 className="font-headline text-headline-sm text-on-surface mb-md">About {doctor.name}</h2>
+            <p className="font-body text-body-md text-on-surface-variant mb-lg">{doctor.description}</p>
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-md">
+              <div className="bg-surface-container-low rounded-md p-md">
+                <span className="font-body text-body-sm text-on-surface-variant block">Specialty</span>
+                <strong className="font-headline text-title-md text-on-surface">{doctor.specialty}</strong>
               </div>
-              <div className="info-item">
-                <span className="detail-label">Experience</span>
-                <strong>{doctor.experience} years</strong>
+              <div className="bg-surface-container-low rounded-md p-md">
+                <span className="font-body text-body-sm text-on-surface-variant block">Experience</span>
+                <strong className="font-headline text-title-md text-on-surface">{doctor.experience} years</strong>
               </div>
-              <div className="info-item">
-                <span className="detail-label">Rating</span>
-                <strong>★ {doctor.rating} / 5</strong>
-              </div>
-              <div className="info-item">
-                <span className="detail-label">Consultation Fee</span>
-                <strong>${doctor.fee}</strong>
+              <div className="bg-surface-container-low rounded-md p-md">
+                <span className="font-body text-body-sm text-on-surface-variant block">Rating</span>
+                <strong className="font-headline text-title-md text-on-surface">★ {doctor.rating} / 5</strong>
               </div>
             </div>
           </section>
 
-          <section className="info-card">
-            <h2>Working Days</h2>
-            <div className="days-row">
+          <section className="bg-surface border border-outline rounded-lg p-xl shadow-sm">
+            <h2 className="font-headline text-headline-sm text-on-surface mb-md">Working Days</h2>
+            <div className="flex flex-wrap gap-sm">
               {doctor.workingDays?.map((day) => (
-                <span key={day} className="day-chip day-chip-lg">
+                <span key={day} className="px-md py-sm rounded-full bg-primary-soft text-primary font-body text-label-lg">
                   {day}
                 </span>
               ))}
             </div>
           </section>
 
-          <section className="info-card">
-            <h2>Available Time Slots</h2>
-            <p className="muted">
+          <section className="bg-surface border border-outline rounded-lg p-xl shadow-sm">
+            <h2 className="font-headline text-headline-sm text-on-surface mb-md">Available Time Slots</h2>
+            <p className="font-body text-body-md text-on-surface-variant mb-md">
               Pick a slot to start booking with the time already selected.
             </p>
-            <div className="slot-grid">
+            <div className="flex flex-wrap gap-sm">
               {(doctor.slots || []).map((slot) => (
                 <Link
                   key={slot}
                   to={`/appointments/new?doctorId=${doctor.id}&time=${encodeURIComponent(slot)}`}
-                  className="slot-chip"
+                  className="px-md py-sm rounded-md border border-outline bg-surface text-on-surface font-body text-label-lg hover:bg-surface-container transition-colors"
                 >
                   {slot}
                 </Link>

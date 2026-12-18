@@ -2,7 +2,7 @@
 
 A small, responsive medical appointment booking application built with **React** for the ITI Menofya DotNet Belts React project.
 
-Patients can browse doctors, search and filter by specialty, view doctor details, book an appointment, and manage (reschedule or cancel) their appointments. The default API is a local `json-server` REST API called with **Axios**. An optional **Firebase Firestore** backend is included as a bonus so the deployed app can work online without a local server.
+Patients can browse doctors, search and filter by specialty, view doctor details, book an appointment, and manage (reschedule or cancel) their appointments. The front end works with **Firebase (Authentication + Firestore)** or with the **MediCare ASP.NET Core .NET 10 API** (Clean Architecture, EF Core Code First, SQL Server, JWT, Axios) in [`backend/`](backend/README.md). Pick the backend with `VITE_BACKEND`; when the `VITE_FIREBASE_*` values exist, Firebase is the default.
 
 ---
 
@@ -10,24 +10,25 @@ Patients can browse doctors, search and filter by specialty, view doctor details
 
 ### Core requirements
 
-- **Doctors list** fetched from the API (Axios + `json-server` by default, or Firebase Firestore when configured).
+- **Doctors list** fetched from Firebase Firestore (or the .NET API with Axios in API mode).
 - **12 doctors** with search by name using a **controlled input** and debounced filtering.
 - **Filter by specialty** + **Favorites only** filter.
-- **Sorting** for doctors (name, highest rated, most experienced, lowest fee) and **pagination** (6 doctors per page).
+- **Sorting** for doctors (name, highest rated, most experienced) and **pagination** (6 doctors per page).
 - **Favorite doctors** stored in a global Zustand store and persisted in `localStorage`.
-- **Doctor details page** at `/doctors/:id` (dynamic route parameter) with bio, working days, time slots, fee, and rating.
+- **Doctor details page** at `/doctors/:id` (dynamic route parameter) with bio, working days, time slots, and rating.
 - **Book appointment form** built with **React Hook Form** and full validation:
   - patient name, email, phone, doctor, date, and time are required
   - email format validation
   - phone format validation
-  - date must be today or in the future
+  - date must be today or in the future and one of the doctor's working days
   - time slots update based on the selected doctor
 - **Uncontrolled input example** using `useRef` (`Referred by` field in the booking form).
-- **Appointments CRUD**:
-  - **Create** — `POST /appointments` (or Firestore `addDoc`) after RHF validation
-  - **Read** — `GET /appointments?userId=<email>` (or Firestore query `where('userId', '==', email)`) filtered to the signed-in account, with All / Upcoming / Past tabs, sorting, and pagination (4 per page)
-  - **Update / Reschedule** — modal form + `PUT /appointments/:id` (or Firestore `updateDoc`)
-  - **Delete / Cancel** — confirmation dialog + `DELETE /appointments/:id` (or Firestore `deleteDoc`)
+- **Appointments CRUD** (Firebase Firestore or .NET API):
+  - **Create** — booking form with React Hook Form validation
+  - **Read** — only the signed-in account's appointments, with All / Upcoming / Past tabs, sorting, and pagination (4 per page)
+  - **Update / Reschedule** — modal form with the doctor's slots and working days
+  - **Delete / Cancel** — confirmation dialog
+- The same booking rules are checked in both modes: future date, doctor working day, doctor slot, and no double booking.
 - **Toast feedback** after booking, rescheduling, cancelling, and saving the profile.
 - **Loading, error, and empty states** on every data-driven page, including skeleton cards for doctors, doctor details, and appointments.
 - **Profile & Settings page**:
@@ -40,9 +41,8 @@ Patients can browse doctors, search and filter by specialty, view doctor details
 
 ### Bonus features implemented
 
-- **Firebase Firestore** hosted backend option, with rules file, CLI config, and seed script
-- **Firebase Authentication (Email/Password)** in Firebase mode: sign in, sign up, one-click demo account, sign out, protected routes, and accounts that work on any device. (A local `localStorage` fallback is used when Firebase is not configured.)
-- **Per-account appointments**: every account sees only its own bookings. A new account starts with an empty appointments page and can then book its first visit; the demo account has 5 sample appointments
+- **Authentication**: Firebase Authentication (Email/Password) or JWT with the .NET API. Sign in, sign up, one-click demo account, sign out, protected routes, and session restore on reload.
+- **Per-account appointments**: every account sees only its own bookings. A new account starts with an empty appointments page and can then book its first visit; the demo account has 5 sample appointments.
 - **Dark / Light theme**
 - **Favorites** persisted with Zustand
 - **Pagination** on doctors and appointments
@@ -61,7 +61,7 @@ Patients can browse doctors, search and filter by specialty, view doctor details
 | --- | --- |
 | `demo@medicare.app` | `demo1234` |
 
-You can also press **Use Demo Account** on the login page, or create your own account from the Register page. In Firebase mode, all accounts (including the demo account) are stored in **Firebase Authentication → Users** and work on any device.
+You can also press **Use Demo Account** on the login page, or create your own account from the Register page. Accounts and appointments are stored in Firebase (Auth + Firestore) or in SQL Server through the .NET API, so they work from any browser.
 
 The demo account includes 5 sample appointments (4 upcoming + 1 past). Any new account starts with an empty **My Appointments** page and only sees the bookings it creates.
 
@@ -96,28 +96,37 @@ The demo account includes 5 sample appointments (4 upcoming + 1 past). Any new a
 | Technology | Purpose |
 | --- | --- |
 | React 18 + Vite | UI and build tool |
+| Tailwind CSS (Stitch design tokens) | Responsive UI and light/dark theme |
 | React Router 6 (Data mode) | Routing, dynamic params, nested protected routes, lazy routes, 404 |
-| Axios | REST API requests to the local `json-server` |
+| Axios | REST API requests with a JWT bearer token |
 | React Hook Form | Booking, reschedule, login, register, and profile forms + validation |
-| Zustand (`persist`) | Favorites, theme, profile, and auth state |
-| json-server | Local fake REST API from `db.json` |
-| Firebase Firestore (optional bonus) | Hosted database for the deployed app |
-| Firebase Authentication (optional bonus) | Email/Password sign up and sign in in Firebase mode |
-| Web Crypto SHA-256 | Local password hashing for the offline auth fallback |
-| Plain CSS (variables) | Responsive UI + light/dark theme without mixing UI libraries |
+| Zustand (`persist`) | Favorites, theme, profile, and auth token/user state |
+| Firebase Auth + Firestore | Authentication and database for the hosted front end |
+| ASP.NET Core .NET 10 Web API (MVC) | Optional backend REST API in `backend/` |
+| Entity Framework Core + SQL Server | Code-first database and migrations (API mode) |
+| JWT + PBKDF2 | Bearer authentication and password hashing (API mode) |
+
+See [`backend/README.md`](backend/README.md) for the backend architecture (Clean Architecture, SOLID, Repository, Unit of Work, Dependency Injection) and migration commands.
 
 ---
 
 ## Project structure
 
 ```
-├── db.json                      # json-server database (12 doctors + 5 demo-account sample appointments)
-├── .firebaserc                  # Firebase project alias
-├── firebase.json                # Firebase CLI config (Firestore rules + Hosting)
+├── backend/                     # ASP.NET Core .NET 10 Web API (Clean Architecture)
+│   ├── MediCare.sln
+│   ├── README.md
+│   └── src/
+│       ├── MediCare.Domain/         # Entities, domain rules, repository contracts
+│       ├── MediCare.Application/    # DTOs, services, mappings, abstractions
+│       ├── MediCare.Infrastructure/ # EF Core DbContext, migrations, repositories, JWT, hashing
+│       └── MediCare.API/            # Controllers, middleware, JWT/CORS/Swagger setup
 ├── firebase/
-│   └── firestore.rules          # Firestore security rules for the bonus backend
+│   └── firestore.rules          # Firestore security rules
 ├── scripts/
-│   └── seed-firebase.mjs        # Uploads db.json data to Firestore
+│   └── seed-firebase.mjs        # Seeds doctors + demo appointments into Firestore
+├── firebase.json                # Firebase Hosting config (static front end only)
+├── .firebaserc
 ├── public/
 │   ├── avatars/                 # Local doctor avatar SVGs
 │   ├── favicon.svg
@@ -146,11 +155,12 @@ The demo account includes 5 sample appointments (4 upcoming + 1 past). Any new a
 │   │   ├── RegisterPage.jsx
 │   │   └── NotFoundPage.jsx
 │   ├── services/
-│   │   ├── api.js               # Axios + Firestore API functions
-│   │   └── firebase.js          # Firebase app / Firestore / Auth initialization
+│   │   ├── api.js               # Data layer: Firebase or Axios (.NET API) functions
+│   │   ├── firebase.js          # Firebase app + Auth + Firestore (Firebase mode)
+│   │   └── tokenStore.js        # Keeps the JWT for the Axios interceptor
 │   ├── stores/
 │   │   ├── useAppStore.js       # Favorites, theme, profile
-│   │   └── useAuthStore.js      # Firebase Authentication (local fallback)
+│   │   └── useAuthStore.js      # Auth through the .NET API (JWT)
 │   ├── hooks/
 │   │   └── useDebouncedValue.js
 │   ├── routes/
@@ -189,37 +199,50 @@ Protected routes redirect to `/login` when signed out, then return to the reques
 
 ## Getting started
 
-### 1. Install dependencies
+### Option A — Firebase (default when `VITE_FIREBASE_*` values exist)
+
+1. Copy `.env.example` to `.env` and fill the `VITE_FIREBASE_*` values from Firebase Console (Project settings -> Web app).
+2. Enable **Email/Password** in Firebase Authentication.
+3. Firestore already contains 12 doctors and the demo appointments. To re-seed:
+
+```bash
+npm run seed:firebase
+```
+
+The demo Firebase Auth account (`demo@medicare.app` / `demo1234`) is created automatically on the first **Use Demo Account** click.
+
+**Firestore security rules** (`firebase/firestore.rules`, deployed with `npm run deploy:rules`):
+
+- `doctors`: public read, client writes are disabled (edit from the Firebase Console).
+- `appointments`: each signed-in patient can read and change only their own appointments (`userId` = account email).
+- `bookedSlots`: stores only the slot availability (doctor, date, time, owner email) so signed-in patients can check for double booking without reading other patients' appointments. Each patient can write or delete only their own slot.
+
+### Option B — .NET API
+
+Set `VITE_BACKEND=api` and `VITE_API_URL=http://localhost:5090/api` in `.env`, then start SQL Server and the API (see [`backend/README.md`](backend/README.md)):
+
+```bash
+docker run -d --name medicare-sql \
+  -e "ACCEPT_EULA=Y" -e "MSSQL_SA_PASSWORD=MediCare!2026" \
+  -e "MSSQL_PID=Developer" -p 127.0.0.1:1433:1433 \
+  mcr.microsoft.com/mssql/server:2022-latest
+
+cd backend
+dotnet run --project src/MediCare.API
+```
+
+The API listens on **http://localhost:5090** (Swagger: `http://localhost:5090/swagger`). On first start it applies the EF Core migration and seeds the 12 doctors and the demo account.
+
+### Start the React app
 
 ```bash
 npm install
-```
-
-### 2. Start the local API (json-server)
-
-```bash
-npm run api
-```
-
-This starts `json-server` on **http://localhost:5000** using `db.json` (resources: `/doctors` and `/appointments`).
-
-### 3. Start the React app
-
-In a second terminal:
-
-```bash
 npm run dev
 ```
 
 Open **http://127.0.0.1:5173**.
 
-Or start both together:
-
-```bash
-npm start
-```
-
-### 4. Build for production
+### Build for production
 
 ```bash
 npm run build
@@ -230,7 +253,7 @@ npm run preview
 
 ## Environment variables
 
-Copy `.env.example` to `.env` if you want to change the API URL or enable Firebase:
+Copy `.env.example` to `.env` and fill the values:
 
 ```bash
 cp .env.example .env
@@ -238,98 +261,47 @@ cp .env.example .env
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `VITE_API_URL` | `http://localhost:5000` | Base URL of the local REST API |
-| `VITE_FIREBASE_API_KEY` | — | Firebase web app config value |
-| `VITE_FIREBASE_AUTH_DOMAIN` | — | Firebase web app config value |
-| `VITE_FIREBASE_PROJECT_ID` | — | Firebase web app config value |
-| `VITE_FIREBASE_STORAGE_BUCKET` | — | Firebase web app config value |
-| `VITE_FIREBASE_MESSAGING_SENDER_ID` | — | Firebase web app config value |
-| `VITE_FIREBASE_APP_ID` | — | Firebase web app config value |
+| `VITE_BACKEND` | unset | `firebase` or `api`. When unset: Firebase if the `VITE_FIREBASE_*` values exist, otherwise the .NET API |
+| `VITE_FIREBASE_API_KEY` | — | Firebase Web API key |
+| `VITE_FIREBASE_AUTH_DOMAIN` | — | Firebase Auth domain (`<project>.firebaseapp.com`) |
+| `VITE_FIREBASE_PROJECT_ID` | — | Firebase project ID |
+| `VITE_FIREBASE_STORAGE_BUCKET` | — | Firebase storage bucket |
+| `VITE_FIREBASE_MESSAGING_SENDER_ID` | — | Firebase sender ID |
+| `VITE_FIREBASE_APP_ID` | — | Firebase Web app ID |
+| `VITE_API_URL` | `http://localhost:5090/api` | Base URL of the .NET API, including `/api` (API mode only) |
 
-`.env` is ignored by Git and is **not** included in the submission ZIP. Only `.env.example` (without values) is included.
-
----
-
-## Firebase Firestore backend (bonus)
-
-The app automatically uses Firestore when the Firebase values are set, and falls back to local `json-server` when they are empty.
-
-1. Open the Firebase project, then **Project settings → Your apps → Web app** and copy the `firebaseConfig` values.
-2. In **Firestore Database**, create the database (Native mode) and publish rules from [`firebase/firestore.rules`](firebase/firestore.rules):
-   ```
-   match /doctors/{doctorId} { allow read, write: if true; }
-   match /appointments/{appointmentId} { allow read, write: if true; }
-   ```
-3. Put the config values in `.env`:
-   ```
-   VITE_FIREBASE_API_KEY=...
-   VITE_FIREBASE_AUTH_DOMAIN=...
-   VITE_FIREBASE_PROJECT_ID=...
-   VITE_FIREBASE_STORAGE_BUCKET=...
-   VITE_FIREBASE_MESSAGING_SENDER_ID=...
-   VITE_FIREBASE_APP_ID=...
-   ```
-4. Upload the 12 doctors and 5 demo-account sample appointments from `db.json` to Firestore:
-   ```bash
-   npm run seed:firebase
-   ```
-   The rules can also be deployed from the CLI after `firebase login`:
-   ```bash
-   npm run deploy:rules
-   ```
-5. Run `npm run dev` (no need to run `npm run api` in this mode). The footer shows **Backend: Firebase Firestore (hosted)**.
-6. For a deployed build, add the same `VITE_FIREBASE_*` variables in the hosting dashboard before building.
-7. **Firebase Hosting** is already configured in `firebase.json` (public folder `dist`, SPA rewrite to `/index.html`). After `firebase login`, deploy with `npm run deploy:hosting` (or `npm run deploy` to deploy Hosting and Firestore rules together). The build reads `.env` locally, so it uses Firestore when the values are present.
-
-> The security rules above are intentionally open for this training demo (shared doctors collection + per-account filtering in the app layer). Do not use them for real patient data.
+`.env` is ignored by Git and is **not** included in the submission ZIP. Only `.env.example` is included.
 
 ---
 
-## Authentication (bonus)
+## Backend API
 
-When Firebase config values are present (`.env`), authentication uses **Firebase Authentication with Email/Password**:
+All request and response field names match the React app (`id`, `name`, `specialty`, `workingDays`, `slots`, `patientName`, `doctorName`, `date`, `time`, `status`, `createdAt`, `userId`).
 
-- **Register** creates a real Firebase account with `createUserWithEmailAndPassword` and saves the full name as the account `displayName`.
-- **Sign in** uses `signInWithEmailAndPassword`. The session is restored on reload by `onAuthStateChanged`, so signed-in users stay signed in and can log in from any browser or device.
-- **Use Demo Account** signs in as `demo@medicare.app` / `demo1234`. The demo account exists in Firebase Authentication (if it is missing, the app creates it on first use).
-- **Sign out** calls Firebase `signOut`.
-- Accounts appear in **Firebase Console → Authentication → Users** (project `sublime-formula-461415-v7`).
-- **Per-account appointments:** every booking stores `userId` (the signed-in account email), and the app fetches only appointments with that `userId`. A new account starts empty and sees only its own bookings; the demo account owns the 5 sample appointments.
-- `/appointments`, `/appointments/new`, and `/profile` are protected routes.
+| Method | Endpoint | Auth | Purpose |
+| --- | --- | --- | --- |
+| `GET` | `/api/doctors` | Public | List all doctors |
+| `GET` | `/api/doctors/:id` | Public | Get one doctor |
+| `POST` | `/api/auth/register` | Public | Create an account, return JWT |
+| `POST` | `/api/auth/login` | Public | Sign in, return JWT |
+| `POST` | `/api/auth/demo` | Public | Sign in as the demo account |
+| `GET` | `/api/auth/me` | Bearer | Profile of the signed-in account |
+| `GET` | `/api/appointments` | Bearer | Appointments of the signed-in account |
+| `GET` | `/api/appointments/:id` | Bearer | One appointment of the signed-in account |
+| `POST` | `/api/appointments` | Bearer | Book an appointment |
+| `PUT` | `/api/appointments/:id` | Bearer | Reschedule an appointment |
+| `DELETE` | `/api/appointments/:id` | Bearer | Cancel and delete an appointment |
 
-### Enable Email/Password in Firebase Console
+- The JWT is stored in the auth store (`medicare-auth-store`) and sent as `Authorization: Bearer <token>` by an Axios interceptor.
+- Appointments of another account return **404**. Missing or expired tokens return **401**.
+- Booking rules (date, doctor working days, doctor slots, no double booking) are enforced by the API; the UI shows the API message.
+- CORS on the API allows `http://localhost:5173` and `http://127.0.0.1:5173` by default (see `Cors:AllowedOrigins` in `backend/src/MediCare.API/appsettings.json`).
 
-The Email/Password provider is already enabled for project `sublime-formula-461415-v7`. To enable it on another Firebase project:
-
-1. Open **Firebase Console → Authentication → Sign-in method**.
-2. Click **Email/Password**.
-3. Turn on **Enable** and click **Save**.
-4. Open **Authentication → Users** to see accounts after they register in the app.
-
-### Offline fallback (no Firebase config)
-
-When the `VITE_FIREBASE_*` values are empty (local `json-server` mode), the app falls back to local authentication: accounts are stored in `localStorage` under `medicare-auth-store` and passwords are hashed with SHA-256 via Web Crypto. This fallback is for offline development only.
-
-> Security rules are intentionally open for this training demo. Per-account appointment filtering is done in the app layer (the rules are open), so do not use it for real patient data.
-
----
-
-## API endpoints (json-server)
-
-| Method | Endpoint | Purpose |
-| --- | --- | --- |
-| `GET` | `/doctors` | List all doctors |
-| `GET` | `/doctors/:id` | Get one doctor |
-| `GET` | `/appointments?userId=<email>` | List appointments for one account |
-| `POST` | `/appointments` | Create an appointment |
-| `PUT` | `/appointments/:id` | Update / reschedule an appointment |
-| `DELETE` | `/appointments/:id` | Cancel / delete an appointment |
-
-Appointment object shape:
+Appointment object shape returned by the API:
 
 ```json
 {
-  "id": "1",
+  "id": 6,
   "userId": "demo@medicare.app",
   "patientName": "Alex Morgan",
   "email": "alex.morgan@example.com",
@@ -342,7 +314,7 @@ Appointment object shape:
   "note": "Routine checkup.",
   "referredBy": "",
   "status": "confirmed",
-  "createdAt": "2026-12-15T10:00:00.000Z"
+  "createdAt": "2026-12-15T10:00:00Z"
 }
 ```
 
@@ -355,33 +327,35 @@ Appointment object shape:
 - **React Hook Form:** used for the booking form, the reschedule modal, the login/register forms, and the profile form, with visible validation messages.
 - **Zustand:**
   - `medicare-app-store`: `favorites`, `theme`, and `profile` (persisted)
-  - `medicare-auth-store`: `currentUser` (from Firebase Authentication) plus local fallback users in offline mode
+  - `medicare-auth-store`: `token` and `currentUser` (persisted); `restoreSession()` checks the saved token with `GET /api/auth/me`
   - Local UI state (filters, sorting, pagination, modals, loading flags) stays inside components.
 
 ---
 
 ## Deployment
 
-**Live demo:** https://sublime-formula-461415-v7.web.app
+**Live demo (current build):** https://sublime-formula-461415-v7.web.app
 
-The frontend can be deployed to Firebase Hosting, Vercel, Netlify, Cloudflare Pages, or GitHub Pages.
+The front end is a static Vite build and can be hosted on Firebase Hosting, Vercel, Netlify, Cloudflare Pages, or GitHub Pages.
 
 - Build command: `npm run build`
 - Output directory: `dist`
-- **Recommended for a fully working live app:** enable the Firebase Firestore backend and add the `VITE_FIREBASE_*` variables in the hosting dashboard. A local `json-server` on `localhost:5000` only works on the same machine.
+- **Firebase mode** works directly from any static host (Firebase Auth + Firestore). The live site uses this mode.
+- **API mode:** the .NET API must be reachable from the browser. Set `VITE_BACKEND=api`, set `VITE_API_URL` to the public URL of the deployed API, and add the front-end origin to `Cors:AllowedOrigins`.
 - `public/_redirects` is included for Netlify SPA routing. For other hosts, configure a rewrite of all routes to `/index.html`.
 
-### Firebase Hosting
+### Firebase Hosting (front end only)
 
 `firebase.json` and `.firebaserc` are configured for the project (`sublime-formula-461415-v7`), with `dist` as the public folder and a single-page-app rewrite to `/index.html`.
 
 ```bash
 firebase login
-npm run deploy:hosting   # build + deploy Hosting only
-npm run deploy           # build + deploy Hosting and Firestore rules
+npm run seed:firebase    # optional: re-seed demo appointments + booked slots (doctors are skipped when they exist)
+npm run deploy:rules     # deploy Firestore rules (firebase/firestore.rules)
+npm run deploy:hosting   # build + deploy Hosting
 ```
 
-The local `.env` is used during `npm run build`, so the deployed app uses Firestore. Do not commit `.env`.
+Do not commit `.env`.
 
 ---
 
@@ -389,12 +363,13 @@ The local `.env` is used during `npm run build`, so the deployed app uses Firest
 
 | Command | Description |
 | --- | --- |
-| `npm run dev` | Start Vite dev server |
-| `npm run api` | Start json-server on port 5000 |
-| `npm start` | Run API + dev server together |
-| `npm run seed:firebase` | Upload `db.json` data to Firestore (needs `.env`) |
-| `npm run deploy:rules` | Deploy Firestore rules with Firebase CLI (needs `firebase login`) |
-| `npm run deploy:hosting` | Build and deploy the app to Firebase Hosting |
-| `npm run deploy` | Build and deploy Hosting + Firestore rules |
-| `npm run build` | Build production bundle into `dist/` |
+| `npm run dev` | Start the Vite dev server |
+| `npm run start` | Start the Vite dev server |
+| `npm run build` | Build the production bundle into `dist/` |
 | `npm run preview` | Preview the production build |
+| `npm run seed:firebase` | Seed Firestore with 12 doctors and 5 demo appointments |
+| `npm run deploy:rules` | Deploy Firestore security rules |
+| `npm run deploy:hosting` | Build and deploy the front end to Firebase Hosting |
+| `npm run deploy` | Build and deploy the front end to Firebase Hosting |
+
+See [`backend/README.md`](backend/README.md) for backend commands (migrations, seeding, running the API).

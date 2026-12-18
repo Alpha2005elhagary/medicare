@@ -2,7 +2,8 @@ import { createBrowserRouter } from 'react-router-dom';
 import Layout from '../components/Layout';
 import ProtectedRoute from '../components/ProtectedRoute';
 
-const router = createBrowserRouter([
+const router = createBrowserRouter(
+  [
   {
     path: '/',
     element: <Layout />,
@@ -46,6 +47,8 @@ const router = createBrowserRouter([
       },
     ],
   },
-]);
+  ],
+  { future: { v7_startTransition: true, v7_relativeSplatPath: true } }
+);
 
 export default router;

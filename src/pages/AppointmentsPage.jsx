@@ -79,7 +79,7 @@ export function Component() {
     setLoading(true);
     setError('');
     try {
-      const data = await fetchAppointments(userId);
+      const data = await fetchAppointments();
       setAppointments(Array.isArray(data) ? data : []);
     } catch (err) {
       setError(getApiErrorMessage(err, 'Could not load your appointments.'));
@@ -125,19 +125,16 @@ export function Component() {
   const totalPages = Math.max(1, Math.ceil(visibleAppointments.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
   const pageStart = (currentPage - 1) * PAGE_SIZE;
-  const pagedAppointments = visibleAppointments.slice(
-    pageStart,
-    pageStart + PAGE_SIZE
-  );
+  const pagedAppointments = visibleAppointments.slice(pageStart, pageStart + PAGE_SIZE);
 
   const handleReschedule = async (values) => {
     if (!appointmentToEdit) return;
     setSaving(true);
     try {
       const updated = await updateAppointment(appointmentToEdit.id, {
-        ...appointmentToEdit,
-        ...values,
-        status: 'confirmed',
+        date: values.date,
+        time: values.time,
+        note: values.note ?? '',
       });
       setAppointments((current) =>
         current.map((item) => (item.id === appointmentToEdit.id ? updated : item))
@@ -175,74 +172,78 @@ export function Component() {
   };
 
   return (
-    <div className="container page-section">
-      <div className="page-heading page-heading-row">
+    <div className="max-w-[1280px] mx-auto px-xl py-3xl">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-md mb-xl">
         <div>
-          <span className="eyebrow">My Appointments</span>
-          <h1>Manage your visits</h1>
-          <p className="muted">
+          <span className="inline-flex items-center gap-xs px-md py-xs rounded-full bg-teal-soft text-secondary font-body text-label-md mb-md">
+            My Appointments
+          </span>
+          <h1 className="font-headline text-headline-lg text-on-surface">Manage your visits</h1>
+          <p className="font-body text-body-md text-on-surface-variant mt-xs max-w-prose">
             Reschedule or cancel any appointment. Changes are saved to the API.
           </p>
         </div>
-        <Link to="/appointments/new" className="btn btn-primary">
+        <Link to="/appointments/new" className="px-lg py-md rounded-md bg-primary text-on-primary font-body text-label-lg hover:opacity-90 transition-opacity">
           + Book New Appointment
         </Link>
       </div>
 
       {loading ? (
-        <div className="appointment-list" aria-label="Loading appointments">
+        <div className="flex flex-col gap-md" aria-label="Loading appointments">
           {Array.from({ length: 3 }).map((_, index) => (
             <AppointmentCardSkeleton key={index} />
           ))}
         </div>
       ) : error ? (
-        <ErrorMessage
-          title="Could not load appointments"
-          message={error}
-          onRetry={loadAppointments}
-        />
+        <ErrorMessage title="Could not load appointments" message={error} onRetry={loadAppointments} />
       ) : appointments.length === 0 ? (
         <EmptyState
           icon="📅"
           title="No appointments yet"
           message="Book your first appointment with one of our doctors."
           action={
-            <Link to="/appointments/new" className="btn btn-primary">
+            <Link to="/appointments/new" className="px-lg py-sm rounded-md bg-primary text-on-primary font-body text-label-lg hover:opacity-90 transition-opacity">
               Book an Appointment
             </Link>
           }
         />
       ) : (
         <>
-          <div className="list-toolbar">
-            <div className="tabs" role="tablist" aria-label="Filter appointments">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-md mb-xl">
+            <div className="flex flex-wrap gap-sm" role="tablist" aria-label="Filter appointments">
               {TABS.map((tab) => (
                 <button
                   key={tab.id}
                   type="button"
                   role="tab"
                   aria-selected={activeTab === tab.id}
-                  className={`tab ${activeTab === tab.id ? 'active' : ''}`}
                   onClick={() => setActiveTab(tab.id)}
+                  className={`tab inline-flex items-center gap-xs px-md py-sm rounded-md font-body text-label-lg transition-colors ${
+                    activeTab === tab.id
+                      ? 'bg-primary text-on-primary'
+                      : 'bg-surface border border-outline text-on-surface hover:bg-surface-container'
+                  }`}
                 >
                   {tab.label}
-                  <span className="tab-count">{counts[tab.id]}</span>
+                  <span className={`inline-flex items-center justify-center min-w-5 h-5 px-xs rounded-full text-label-md tabular-nums ${
+                    activeTab === tab.id ? 'bg-on-primary/20 text-on-primary' : 'bg-surface-container text-on-surface-variant'
+                  }`}>
+                    {counts[tab.id]}
+                  </span>
                 </button>
               ))}
             </div>
 
-            <label className="sort-control" htmlFor="appointment-sort">
+            <label className="flex items-center gap-sm font-body text-body-md text-on-surface-variant" htmlFor="appointment-sort">
               <span>Sort by</span>
               <select
                 id="appointment-sort"
-                className="input select-input"
+                className="rounded-md border border-outline bg-surface px-md py-sm font-body text-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30"
                 value={sortBy}
                 onChange={(event) => setSortBy(event.target.value)}
               >
                 {SORTS.map((option) => (
-                  <option key={option.id} value={option.id}>
-                    {option.label}
-                  </option>
+                  <option key={option.id} value={option.id}>{option.label}</option>
                 ))}
               </select>
             </label>
@@ -254,18 +255,14 @@ export function Component() {
               title="Nothing in this view"
               message="You have no appointments in this tab."
               action={
-                <button
-                  type="button"
-                  className="btn btn-outline"
-                  onClick={() => setActiveTab('all')}
-                >
+                <button type="button" className="px-lg py-sm rounded-md border border-outline bg-surface text-on-surface font-body text-label-lg hover:bg-surface-container transition-colors" onClick={() => setActiveTab('all')}>
                   Show all appointments
                 </button>
               }
             />
           ) : (
             <>
-              <div className="appointment-list">
+              <div className="flex flex-col gap-md">
                 {pagedAppointments.map((appointment) => (
                   <AppointmentCard
                     key={appointment.id}
@@ -276,11 +273,7 @@ export function Component() {
                   />
                 ))}
               </div>
-              <Pagination
-                page={currentPage}
-                totalPages={totalPages}
-                onChange={setPage}
-              />
+              <Pagination page={currentPage} totalPages={totalPages} onChange={setPage} />
             </>
           )}
         </>

@@ -9,7 +9,7 @@ export default function Layout() {
   const { pathname } = useLocation();
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
+    document.documentElement.classList.toggle('dark', theme === 'dark');
   }, [theme]);
 
   useEffect(() => {
@@ -18,9 +18,9 @@ export default function Layout() {
   }, [pathname]);
 
   return (
-    <div className="app-shell">
+    <div className="min-h-screen flex flex-col bg-background text-on-background font-body">
       <Navbar />
-      <main className="main-content">
+      <main className="flex-1">
         <Outlet />
       </main>
       <Footer />

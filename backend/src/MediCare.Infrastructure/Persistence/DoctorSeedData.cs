@@ -1,0 +1,133 @@
+using MediCare.Domain.Entities;
+
+namespace MediCare.Infrastructure.Persistence;
+
+/// <summary>
+/// The 12 doctors shown by the MediCare app. The same list is in db.json for the local json-server.
+/// </summary>
+internal static class DoctorSeedData
+{
+    public static IReadOnlyList<Doctor> CreateDoctors() =>
+    [
+        new Doctor(
+            1,
+            "Dr. Sarah Mitchell",
+            "Cardiology",
+            "/avatars/doctor-1.svg",
+            12,
+            4.9m,
+            "Board-certified cardiologist focused on preventive heart care, hypertension management, and long-term cardiac health.",
+            ["Mon", "Wed", "Fri"],
+            ["09:00 AM", "11:00 AM", "02:00 PM", "04:00 PM"]),
+        new Doctor(
+            2,
+            "Dr. Omar Hassan",
+            "Dermatology",
+            "/avatars/doctor-2.svg",
+            8,
+            4.8m,
+            "Dermatologist treating acne, eczema, and skin allergies with a gentle, evidence-based approach.",
+            ["Sun", "Tue", "Thu"],
+            ["10:00 AM", "12:30 PM", "04:00 PM"]),
+        new Doctor(
+            3,
+            "Dr. Layla Nour",
+            "Pediatrics",
+            "/avatars/doctor-3.svg",
+            10,
+            4.9m,
+            "Pediatrician who cares for newborns, children, and teens, with a special interest in childhood nutrition.",
+            ["Mon", "Tue", "Thu"],
+            ["09:30 AM", "01:00 PM", "03:30 PM"]),
+        new Doctor(
+            4,
+            "Dr. James Carter",
+            "Orthopedics",
+            "/avatars/doctor-4.svg",
+            15,
+            4.7m,
+            "Orthopedic surgeon helping patients recover from sports injuries, joint pain, and fractures.",
+            ["Mon", "Wed", "Sat"],
+            ["08:30 AM", "11:00 AM", "05:00 PM"]),
+        new Doctor(
+            5,
+            "Dr. Aisha Rahman",
+            "Neurology",
+            "/avatars/doctor-5.svg",
+            9,
+            4.8m,
+            "Neurologist experienced in migraine care, sleep disorders, and nerve pain assessment.",
+            ["Tue", "Thu", "Sat"],
+            ["10:00 AM", "02:30 PM", "06:00 PM"]),
+        new Doctor(
+            6,
+            "Dr. Daniel Kim",
+            "General Medicine",
+            "/avatars/doctor-6.svg",
+            7,
+            4.6m,
+            "Family physician providing routine checkups, vaccinations, and care for everyday health concerns.",
+            ["Mon", "Tue", "Wed", "Thu", "Fri"],
+            ["09:00 AM", "11:30 AM", "01:30 PM", "04:30 PM"]),
+        new Doctor(
+            7,
+            "Dr. Mona Salah",
+            "Ophthalmology",
+            "/avatars/doctor-7.svg",
+            11,
+            4.8m,
+            "Eye specialist offering vision checks, dry-eye treatment, and screening for eye diseases.",
+            ["Sun", "Wed", "Thu"],
+            ["09:00 AM", "12:00 PM", "03:00 PM"]),
+        new Doctor(
+            8,
+            "Dr. Lucas Bennett",
+            "ENT",
+            "/avatars/doctor-8.svg",
+            6,
+            4.5m,
+            "Ear, nose, and throat specialist treating sinus problems, hearing issues, and sore throats.",
+            ["Tue", "Fri", "Sat"],
+            ["10:30 AM", "01:30 PM", "04:00 PM"]),
+        new Doctor(
+            9,
+            "Dr. Hana Farouk",
+            "Endocrinology",
+            "/avatars/doctor-9.svg",
+            9,
+            4.7m,
+            "Endocrinologist helping patients manage diabetes, thyroid conditions, and hormonal health.",
+            ["Sun", "Mon", "Wed"],
+            ["09:00 AM", "11:30 AM", "03:00 PM"]),
+        new Doctor(
+            10,
+            "Dr. Karim Adel",
+            "Gastroenterology",
+            "/avatars/doctor-10.svg",
+            13,
+            4.8m,
+            "Gastroenterologist treating digestive issues, acid reflux, and liver health with a practical care plan.",
+            ["Mon", "Tue", "Thu"],
+            ["10:00 AM", "12:30 PM", "04:30 PM"]),
+        new Doctor(
+            11,
+            "Dr. Nadia Salem",
+            "Psychiatry",
+            "/avatars/doctor-11.svg",
+            8,
+            4.9m,
+            "Psychiatrist supporting anxiety, stress, sleep problems, and mood disorders with a compassionate approach.",
+            ["Tue", "Wed", "Sat"],
+            ["11:00 AM", "01:00 PM", "05:00 PM"]),
+        new Doctor(
+            12,
+            "Dr. Youssef Tarek",
+            "Rheumatology",
+            "/avatars/doctor-12.svg",
+            10,
+            4.6m,
+            "Rheumatologist focused on joint pain, arthritis, and autoimmune conditions.",
+            ["Sun", "Thu", "Sat"],
+            ["09:30 AM", "12:00 PM", "02:30 PM"]),
+    ];
+}

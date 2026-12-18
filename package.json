@@ -8,8 +8,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "api": "json-server --watch db.json --port 5000",
-    "start": "concurrently -k -n API,APP -c cyan,green \"npm run api\" \"npm run dev\"",
+    "start": "vite",
     "seed:firebase": "node --env-file=.env scripts/seed-firebase.mjs",
     "deploy:rules": "firebase deploy --only firestore:rules",
     "deploy:hosting": "npm run build && firebase deploy --only hosting",
@@ -26,8 +25,9 @@
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.3.4",
-    "concurrently": "^9.1.2",
-    "json-server": "^0.17.4",
+    "autoprefixer": "^10.7.1",
+    "postcss": "^8.5.35",
+    "tailwindcss": "^3.4.19",
     "vite": "^6.0.7"
   }
 }

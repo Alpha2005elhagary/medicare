@@ -7,11 +7,21 @@ import { createAppointment, fetchDoctors } from '../services/api';
 import { useAppStore } from '../stores/useAppStore';
 import { useAuthStore } from '../stores/useAuthStore';
 import {
+  DAYS,
   DEFAULT_SLOTS,
   formatDate,
   getApiErrorMessage,
   todayISO,
 } from '../utils/format';
+
+const inputBase =
+  'w-full rounded-md border border-outline bg-surface px-md py-sm font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-2 focus:ring-primary/30';
+
+/** Returns the short week-day name (Sun..Sat) of a YYYY-MM-DD value. */
+function dayNameFor(value) {
+  const date = new Date(`${value}T00:00:00`);
+  return Number.isNaN(date.getTime()) ? '' : DAYS[date.getDay()];
+}
 
 export function Component() {
   const [searchParams] = useSearchParams();
@@ -95,19 +105,14 @@ export function Component() {
 
     try {
       await createAppointment({
-        userId: currentUser?.email || '',
         patientName: values.patientName.trim(),
         email: values.email.trim(),
         phone: values.phone.trim(),
         doctorId: doctor.id,
-        doctorName: doctor.name,
-        specialty: doctor.specialty,
         date: values.date,
         time: values.time,
         note: values.note?.trim() || '',
         referredBy: referredByRef.current?.value.trim() || '',
-        status: 'confirmed',
-        createdAt: new Date().toISOString(),
       });
       addToast(
         `Appointment booked with ${doctor.name} for ${formatDate(values.date)} at ${values.time}.`,
@@ -123,7 +128,7 @@ export function Component() {
 
   if (loadingDoctors) {
     return (
-      <div className="container page-section">
+      <div className="max-w-[1280px] mx-auto px-xl py-3xl">
         <PageLoader label="Loading booking form..." />
       </div>
     );
@@ -131,138 +136,109 @@ export function Component() {
 
   if (loadError) {
     return (
-      <div className="container page-section">
-        <ErrorMessage
-          title="Could not load the booking form"
-          message={loadError}
-          onRetry={loadDoctors}
-        />
+      <div className="max-w-[1280px] mx-auto px-xl py-3xl">
+        <ErrorMessage title="Could not load the booking form" message={loadError} onRetry={loadDoctors} />
       </div>
     );
   }
 
   return (
-    <div className="container page-section">
-      <Link to="/" className="back-link">
-        ← Back to doctors
+    <div className="max-w-[1280px] mx-auto px-xl py-3xl">
+      <Link to="/" className="inline-flex items-center gap-xs font-body text-label-lg text-primary hover:underline mb-xl">
+        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+        Back to doctors
       </Link>
 
-      <div className="page-heading">
-        <span className="eyebrow">Book Appointment</span>
-        <h1>Reserve your visit</h1>
-        <p className="muted">
-          Fill in your details and pick a convenient date and time. Fields marked
-          * are required.
+      <div className="mb-xl">
+        <span className="inline-flex items-center gap-xs px-md py-xs rounded-full bg-teal-soft text-secondary font-body text-label-md mb-md">
+          Book Appointment
+        </span>
+        <h1 className="font-headline text-headline-lg text-on-surface">Reserve your visit</h1>
+        <p className="font-body text-body-md text-on-surface-variant mt-xs max-w-prose">
+          Fill in your details and pick a convenient date and time. Fields marked * are required.
         </p>
         {currentUser && (
-          <p className="hint">
-            Booking as <strong>{currentUser.name}</strong> ({currentUser.email})
+          <p className="font-body text-body-sm text-on-surface-variant mt-sm">
+            Booking as <strong className="text-on-surface">{currentUser.name}</strong> ({currentUser.email})
           </p>
         )}
       </div>
 
-      <div className="booking-layout">
-        <form
-          className="form-card"
-          onSubmit={handleSubmit(onSubmit)}
-          noValidate
-        >
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-2xl items-start">
+        <form className="lg:col-span-7 bg-surface border border-outline rounded-lg p-xl shadow-sm flex flex-col gap-lg" onSubmit={handleSubmit(onSubmit)} noValidate>
           {submitError && (
-            <div className="form-error" role="alert">
+            <div className="form-error bg-error-container text-on-error-container rounded-md px-md py-sm font-body text-body-sm" role="alert">
               {submitError}
             </div>
           )}
 
-          <h2>Patient Information</h2>
-          <div className="form-grid">
-            <div className="form-group full">
-              <label htmlFor="patientName">
-                Patient Name <span className="required">*</span>
+          <h2 className="font-headline text-headline-sm text-on-surface">Patient Information</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-md">
+            <div className="md:col-span-2 flex flex-col gap-xs">
+              <label htmlFor="patientName" className="font-body text-label-lg text-on-surface">
+                Patient Name <span className="text-error">*</span>
               </label>
               <input
                 id="patientName"
                 type="text"
                 autoComplete="name"
-                className={`input ${errors.patientName ? 'input-error' : ''}`}
+                className={`${inputBase} ${errors.patientName ? 'border-error focus:ring-error/30' : ''}`}
                 placeholder="e.g. Alex Morgan"
                 {...register('patientName', {
                   required: 'Patient name is required',
-                  minLength: {
-                    value: 3,
-                    message: 'Name must be at least 3 characters',
-                  },
+                  minLength: { value: 3, message: 'Name must be at least 3 characters' },
                 })}
               />
-              {errors.patientName && (
-                <p className="error-text" role="alert">
-                  {errors.patientName.message}
-                </p>
-              )}
+              {errors.patientName && <p className="font-body text-body-sm text-error" role="alert">{errors.patientName.message}</p>}
             </div>
 
-            <div className="form-group">
-              <label htmlFor="email">
-                Email <span className="required">*</span>
+            <div className="flex flex-col gap-xs">
+              <label htmlFor="email" className="font-body text-label-lg text-on-surface">
+                Email <span className="text-error">*</span>
               </label>
               <input
                 id="email"
                 type="email"
                 autoComplete="email"
-                className={`input ${errors.email ? 'input-error' : ''}`}
+                className={`${inputBase} ${errors.email ? 'border-error focus:ring-error/30' : ''}`}
                 placeholder="you@example.com"
                 {...register('email', {
                   required: 'Email is required',
-                  pattern: {
-                    value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
-                    message: 'Enter a valid email address',
-                  },
+                  pattern: { value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, message: 'Enter a valid email address' },
                 })}
               />
-              {errors.email && (
-                <p className="error-text" role="alert">
-                  {errors.email.message}
-                </p>
-              )}
+              {errors.email && <p className="font-body text-body-sm text-error" role="alert">{errors.email.message}</p>}
             </div>
 
-            <div className="form-group">
-              <label htmlFor="phone">
-                Phone <span className="required">*</span>
+            <div className="flex flex-col gap-xs">
+              <label htmlFor="phone" className="font-body text-label-lg text-on-surface">
+                Phone <span className="text-error">*</span>
               </label>
               <input
                 id="phone"
                 type="tel"
                 autoComplete="tel"
-                className={`input ${errors.phone ? 'input-error' : ''}`}
+                className={`${inputBase} ${errors.phone ? 'border-error focus:ring-error/30' : ''}`}
                 placeholder="+20 100 123 4567"
                 {...register('phone', {
                   required: 'Phone number is required',
-                  pattern: {
-                    value: /^[0-9+\-\s()]{7,18}$/,
-                    message: 'Enter a valid phone number (7–18 digits)',
-                  },
+                  pattern: { value: /^[0-9+\-\s()]{7,18}$/, message: 'Enter a valid phone number (7–18 digits)' },
                 })}
               />
-              {errors.phone && (
-                <p className="error-text" role="alert">
-                  {errors.phone.message}
-                </p>
-              )}
+              {errors.phone && <p className="font-body text-body-sm text-error" role="alert">{errors.phone.message}</p>}
             </div>
           </div>
 
-          <h2>Appointment Details</h2>
-          <div className="form-grid">
-            <div className="form-group full">
-              <label htmlFor="doctorId">
-                Doctor <span className="required">*</span>
+          <h2 className="font-headline text-headline-sm text-on-surface pt-md">Appointment Details</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-md">
+            <div className="md:col-span-2 flex flex-col gap-xs">
+              <label htmlFor="doctorId" className="font-body text-label-lg text-on-surface">
+                Doctor <span className="text-error">*</span>
               </label>
               <select
                 id="doctorId"
-                className={`input ${errors.doctorId ? 'input-error' : ''}`}
-                {...register('doctorId', {
-                  required: 'Please select a doctor',
-                })}
+                className={`${inputBase} ${errors.doctorId ? 'border-error focus:ring-error/30' : ''}`}
+                {...register('doctorId', { required: 'Please select a doctor' })}
               >
                 <option value="">Select a doctor</option>
                 {doctors.map((doctor) => (
@@ -271,92 +247,78 @@ export function Component() {
                   </option>
                 ))}
               </select>
-              {errors.doctorId && (
-                <p className="error-text" role="alert">
-                  {errors.doctorId.message}
-                </p>
-              )}
+              {errors.doctorId && <p className="font-body text-body-sm text-error" role="alert">{errors.doctorId.message}</p>}
             </div>
 
-            <div className="form-group">
-              <label htmlFor="date">
-                Preferred Date <span className="required">*</span>
+            <div className="flex flex-col gap-xs">
+              <label htmlFor="date" className="font-body text-label-lg text-on-surface">
+                Preferred Date <span className="text-error">*</span>
               </label>
               <input
                 id="date"
                 type="date"
                 min={minDate}
-                className={`input ${errors.date ? 'input-error' : ''}`}
+                className={`${inputBase} ${errors.date ? 'border-error focus:ring-error/30' : ''}`}
                 {...register('date', {
                   required: 'Please choose a date',
-                  validate: (value) =>
-                    value >= minDate || 'Please choose today or a future date',
+                  validate: (value) => {
+                    if (value < minDate) return 'Please choose today or a future date';
+                    if (
+                      selectedDoctor?.workingDays?.length &&
+                      !selectedDoctor.workingDays.includes(dayNameFor(value))
+                    ) {
+                      return `${selectedDoctor.name} works on ${selectedDoctor.workingDays.join(', ')}`;
+                    }
+                    return true;
+                  },
                 })}
               />
-              {errors.date && (
-                <p className="error-text" role="alert">
-                  {errors.date.message}
+              {errors.date && <p className="font-body text-body-sm text-error" role="alert">{errors.date.message}</p>}
+              {selectedDoctor?.workingDays?.length > 0 && (
+                <p className="font-body text-body-sm text-on-surface-variant">
+                  Working days: {selectedDoctor.workingDays.join(', ')}
                 </p>
               )}
             </div>
 
-            <div className="form-group">
-              <label htmlFor="time">
-                Time Slot <span className="required">*</span>
+            <div className="flex flex-col gap-xs">
+              <label htmlFor="time" className="font-body text-label-lg text-on-surface">
+                Time Slot <span className="text-error">*</span>
               </label>
               <select
                 id="time"
-                className={`input ${errors.time ? 'input-error' : ''}`}
-                {...register('time', {
-                  required: 'Please choose a time slot',
-                })}
+                className={`${inputBase} ${errors.time ? 'border-error focus:ring-error/30' : ''}`}
+                {...register('time', { required: 'Please choose a time slot' })}
               >
                 <option value="">Select a time</option>
                 {timeOptions.map((slot) => (
-                  <option key={slot} value={slot}>
-                    {slot}
-                  </option>
+                  <option key={slot} value={slot}>{slot}</option>
                 ))}
               </select>
-              {errors.time && (
-                <p className="error-text" role="alert">
-                  {errors.time.message}
-                </p>
-              )}
-              {selectedDoctor && (
-                <p className="hint">
-                  Slots shown are for {selectedDoctor.name}.
-                </p>
-              )}
+              {errors.time && <p className="font-body text-body-sm text-error" role="alert">{errors.time.message}</p>}
+              {selectedDoctor && <p className="font-body text-body-sm text-on-surface-variant">Slots shown are for {selectedDoctor.name}.</p>}
             </div>
 
-            <div className="form-group full">
-              <label htmlFor="note">
-                Note <span className="optional">(optional)</span>
+            <div className="md:col-span-2 flex flex-col gap-xs">
+              <label htmlFor="note" className="font-body text-label-lg text-on-surface">
+                Note <span className="font-body text-body-sm text-on-surface-variant">(optional)</span>
               </label>
               <textarea
                 id="note"
                 rows="3"
                 maxLength="300"
-                className={`input ${errors.note ? 'input-error' : ''}`}
+                className={`${inputBase} ${errors.note ? 'border-error focus:ring-error/30' : ''}`}
                 placeholder="Tell the doctor briefly about your symptoms or visit reason..."
                 {...register('note', {
-                  maxLength: {
-                    value: 300,
-                    message: 'Note must be 300 characters or less',
-                  },
+                  maxLength: { value: 300, message: 'Note must be 300 characters or less' },
                 })}
               />
-              {errors.note && (
-                <p className="error-text" role="alert">
-                  {errors.note.message}
-                </p>
-              )}
+              {errors.note && <p className="font-body text-body-sm text-error" role="alert">{errors.note.message}</p>}
             </div>
 
-            <div className="form-group full">
-              <label htmlFor="referredBy">
-                Referred by <span className="optional">(optional)</span>
+            <div className="md:col-span-2 flex flex-col gap-xs">
+              <label htmlFor="referredBy" className="font-body text-label-lg text-on-surface">
+                Referred by <span className="font-body text-body-sm text-on-surface-variant">(optional)</span>
               </label>
               <input
                 id="referredBy"
@@ -364,75 +326,60 @@ export function Component() {
                 type="text"
                 ref={referredByRef}
                 defaultValue=""
-                className="input"
+                className={inputBase}
                 placeholder="Name of a friend or another doctor"
               />
-              <p className="hint">
+              <p className="font-body text-body-sm text-on-surface-variant">
                 Uncontrolled input (useRef) — included in the saved appointment.
               </p>
             </div>
           </div>
 
-          <div className="form-actions">
-            <button type="submit" className="btn btn-primary btn-lg" disabled={isSubmitting}>
-              {isSubmitting ? (
-                <>
-                  <Spinner small /> Booking...
-                </>
-              ) : (
-                'Confirm Appointment'
-              )}
+          <div className="flex flex-wrap items-center gap-md pt-md">
+            <button type="submit" className="inline-flex items-center gap-sm px-lg py-md rounded-md bg-primary text-on-primary font-body text-label-lg hover:opacity-90 transition-opacity disabled:opacity-60" disabled={isSubmitting}>
+              {isSubmitting && <Spinner small />}
+              {isSubmitting ? 'Booking...' : 'Confirm Appointment'}
             </button>
-            <Link to="/" className="btn btn-ghost">
+            <Link to="/" className="px-lg py-md rounded-md border border-outline bg-surface text-on-surface font-body text-label-lg hover:bg-surface-container transition-colors">
               Cancel
             </Link>
           </div>
         </form>
 
-        <aside className="booking-side">
+        <aside className="lg:col-span-5">
           {selectedDoctor ? (
-            <div className="doctor-summary">
-              <div className="summary-head">
-                <img
-                  src={selectedDoctor.avatar}
-                  alt=""
-                  className="summary-avatar"
-                  width="56"
-                  height="56"
-                />
+            <div className="bg-surface border border-outline rounded-lg p-xl shadow-sm flex flex-col gap-md">
+              <div className="flex items-center gap-lg">
+                <img src={selectedDoctor.avatar} alt="" className="w-14 h-14 rounded-full object-cover border border-outline" width="56" height="56" />
                 <div>
-                  <h3>{selectedDoctor.name}</h3>
-                  <p className="muted">{selectedDoctor.specialty}</p>
+                  <h3 className="font-headline text-headline-sm text-on-surface">{selectedDoctor.name}</h3>
+                  <p className="font-body text-body-md text-secondary font-medium">{selectedDoctor.specialty}</p>
                 </div>
               </div>
-              <p className="summary-meta">
-                ★ {selectedDoctor.rating} · {selectedDoctor.experience} yrs experience
-              </p>
-              <p className="summary-desc">{selectedDoctor.description}</p>
-              <div className="summary-row">
-                <span>Consultation fee</span>
-                <strong>${selectedDoctor.fee}</strong>
+              <p className="font-body text-body-md text-on-surface-variant">★ {selectedDoctor.rating} · {selectedDoctor.experience} yrs experience</p>
+              <p className="font-body text-body-md text-on-surface-variant">{selectedDoctor.description}</p>
+              <div className="flex items-center justify-between pt-md border-t border-outline">
+                <span className="font-body text-body-sm text-on-surface-variant">Working days</span>
+                <strong className="font-body text-body-md text-on-surface">{selectedDoctor.workingDays?.join(', ')}</strong>
               </div>
-              <div className="summary-row">
-                <span>Working days</span>
-                <strong>{selectedDoctor.workingDays?.join(', ')}</strong>
-              </div>
-              <h4>Available slots</h4>
-              <div className="days-row">
-                {selectedDoctor.slots?.map((slot) => (
-                  <span key={slot} className="day-chip">
-                    {slot}
-                  </span>
-                ))}
+              <div>
+                <h4 className="font-headline text-title-md text-on-surface mb-sm">Available slots</h4>
+                <div className="flex flex-wrap gap-sm">
+                  {selectedDoctor.slots?.map((slot) => (
+                    <span key={slot} className="px-md py-xs rounded-full bg-primary-soft text-primary font-body text-label-md">
+                      {slot}
+                    </span>
+                  ))}
+                </div>
               </div>
             </div>
           ) : (
-            <div className="info-card">
-              <h3>Booking tips</h3>
-              <ul className="tips-list">
+            <div className="bg-surface border border-outline rounded-lg p-xl shadow-sm">
+              <h3 className="font-headline text-headline-sm text-on-surface mb-md">Booking tips</h3>
+              <ul className="flex flex-col gap-sm font-body text-body-md text-on-surface-variant list-disc pl-lg">
                 <li>Choose a doctor to see their available slots.</li>
                 <li>You can reschedule or cancel later from My Appointments.</li>
-                <li>Your data is saved to the local json-server API.</li>
+                <li>Your data is saved to the MediCare API under your account.</li>
               </ul>
             </div>
           )}

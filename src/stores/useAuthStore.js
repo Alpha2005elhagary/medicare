@@ -1,38 +1,19 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { onAuthStateChanged } from 'firebase/auth';
 import {
-  createUserWithEmailAndPassword,
-  onAuthStateChanged,
-  signInWithEmailAndPassword,
-  signOut as firebaseSignOut,
-  updateProfile,
-} from 'firebase/auth';
+  DEMO_ACCOUNT,
+  demoLogin,
+  fetchCurrentUser,
+  loginUser,
+  registerUser,
+  signOutUser,
+} from '../services/api';
 import { auth, isFirebaseMode } from '../services/firebase';
+import { setAccessToken } from '../services/tokenStore';
 import { useAppStore } from './useAppStore';
 
-export const DEMO_ACCOUNT = {
-  name: 'Alex Morgan',
-  email: 'demo@medicare.app',
-  password: 'demo1234',
-};
-
-/** Hashes a password with SHA-256 before storing it locally (local fallback only). */
-export async function hashPassword(password) {
-  const bytes = new TextEncoder().encode(`medicare:${password}`);
-  if (globalThis.crypto?.subtle) {
-    const buffer = await globalThis.crypto.subtle.digest('SHA-256', bytes);
-    return Array.from(new Uint8Array(buffer))
-      .map((byte) => byte.toString(16).padStart(2, '0'))
-      .join('');
-  }
-  // Fallback for non-secure contexts where SubtleCrypto is unavailable.
-  let hash = 2166136261;
-  for (const byte of bytes) {
-    hash ^= byte;
-    hash = Math.imul(hash, 16777619);
-  }
-  return (hash >>> 0).toString(16);
-}
+export { DEMO_ACCOUNT };
 
 const FIREBASE_ERROR_MESSAGES = {
   'auth/email-already-in-use': 'An account with this email already exists.',
@@ -50,23 +31,35 @@ const FIREBASE_ERROR_MESSAGES = {
   'auth/user-disabled': 'This account has been disabled.',
 };
 
-function getFirebaseErrorMessage(error) {
-  return (
-    FIREBASE_ERROR_MESSAGES[error?.code] ||
-    error?.message ||
-    'Could not complete the request. Please try again.'
-  );
+function getAuthErrorMessage(error, fallback) {
+  if (error?.code && FIREBASE_ERROR_MESSAGES[error.code]) {
+    return FIREBASE_ERROR_MESSAGES[error.code];
+  }
+  const serverMessage = error?.response?.data?.message;
+  if (typeof serverMessage === 'string' && serverMessage.trim()) {
+    return serverMessage;
+  }
+  if (error?.code === 'ECONNABORTED') {
+    return 'The request timed out. Please check that the API server is running.';
+  }
+  if (error?.request && !error?.response) {
+    return 'Cannot reach the API server. Check your connection and make sure the backend is running.';
+  }
+  return error?.message || fallback;
 }
 
-/** Builds the app user object from a Firebase Auth user. */
-function toAppUser(fbUser, preferredName = '') {
-  const email = (fbUser.email || '').toLowerCase();
-  const fallback = email.split('@')[0].replace(/[._-]+/g, ' ');
-  const name =
-    fbUser.displayName ||
-    preferredName ||
-    fallback.replace(/\b\w/g, (char) => char.toUpperCase());
-  return { name, email, uid: fbUser.uid };
+/** Builds the app user object from the API/Firebase user shape. */
+function toAppUser(user) {
+  const email = (user?.email || '').toLowerCase();
+  const fallbackName = email
+    .split('@')[0]
+    .replace(/[._-]+/g, ' ')
+    .replace(/\b\w/g, (char) => char.toUpperCase());
+  return {
+    uid: user?.uid ? String(user.uid) : email,
+    name: user?.name || fallbackName || 'Patient',
+    email,
+  };
 }
 
 /** Keeps the persisted patient profile in sync with the signed-in account. */
@@ -94,186 +87,139 @@ function syncProfileForUser(user, { phone } = {}) {
 
 /**
  * Authentication:
- * - Firebase mode: Firebase Authentication (Email/Password).
- * - Local fallback (no Firebase config): accounts in localStorage.
+ * - Firebase mode (VITE_FIREBASE_* values present): Firebase Authentication (Email/Password).
+ * - .NET API mode: JWT bearer tokens from /api/auth/*.
  */
 export const useAuthStore = create(
   persist(
     (set, get) => ({
-      users: [],
+      token: '',
       currentUser: null,
+      // False while a saved session is checked (Firebase or API).
+      authReady: !isFirebaseMode,
       // Timestamp of the last manual sign out (not persisted). Used briefly so
       // protected routes redirect to Home instead of Login after sign out.
       signOutAt: 0,
-      // Firebase restores the session asynchronously. Protected routes wait for this.
-      authReady: !isFirebaseMode,
 
       signUp: async ({ fullName, email, password }) => {
-        const normalizedEmail = email.trim().toLowerCase();
-        const name = fullName.trim();
-
-        if (isFirebaseMode) {
-          try {
-            const credential = await createUserWithEmailAndPassword(
-              auth,
-              normalizedEmail,
-              password
-            );
-            try {
-              await updateProfile(credential.user, { displayName: name });
-            } catch {
-              // The name is still kept in the local session and profile.
-            }
-            const user = { name, email: normalizedEmail, uid: credential.user.uid };
-            set({ currentUser: user, signOutAt: 0, authReady: true });
-            syncProfileForUser(user, { phone: '' });
-            return user;
-          } catch (error) {
-            throw new Error(getFirebaseErrorMessage(error));
-          }
+        try {
+          const data = await registerUser({ fullName, email, password });
+          const user = toAppUser(data.user);
+          const token = data.token || '';
+          setAccessToken(token);
+          set({ token, currentUser: user, signOutAt: 0, authReady: true });
+          syncProfileForUser(user, { phone: '' });
+          return user;
+        } catch (error) {
+          throw new Error(
+            getAuthErrorMessage(error, 'Could not create the account. Please try again.')
+          );
         }
-
-        if (get().users.some((user) => user.email === normalizedEmail)) {
-          throw new Error('An account with this email already exists.');
-        }
-        const passwordHash = await hashPassword(password);
-        const user = {
-          name,
-          email: normalizedEmail,
-          passwordHash,
-        };
-        set((state) => ({
-          users: [...state.users, user],
-          currentUser: { name: user.name, email: user.email },
-        }));
-        syncProfileForUser(user, { phone: '' });
-        return user;
       },
 
       signIn: async ({ email, password }) => {
-        const normalizedEmail = email.trim().toLowerCase();
-
-        if (isFirebaseMode) {
-          try {
-            const credential = await signInWithEmailAndPassword(
-              auth,
-              normalizedEmail,
-              password
-            );
-            const user = toAppUser(credential.user);
-            set({ currentUser: user, signOutAt: 0, authReady: true });
-            syncProfileForUser(user);
-            return user;
-          } catch (error) {
-            throw new Error(getFirebaseErrorMessage(error));
-          }
+        try {
+          const data = await loginUser({ email, password });
+          const user = toAppUser(data.user);
+          const token = data.token || '';
+          setAccessToken(token);
+          set({ token, currentUser: user, signOutAt: 0, authReady: true });
+          syncProfileForUser(user);
+          return user;
+        } catch (error) {
+          throw new Error(
+            getAuthErrorMessage(error, 'Could not sign in. Please try again.')
+          );
         }
-
-        const passwordHash = await hashPassword(password);
-        const user = get().users.find(
-          (item) =>
-            item.email === normalizedEmail && item.passwordHash === passwordHash
-        );
-        if (!user) {
-          throw new Error('Invalid email or password.');
-        }
-        set({
-          currentUser: { name: user.name, email: user.email },
-          signOutAt: 0,
-        });
-        syncProfileForUser(user);
-        return user;
       },
 
       signInDemo: async () => {
-        if (isFirebaseMode) {
-          const demoUser = {
-            name: DEMO_ACCOUNT.name,
-            email: DEMO_ACCOUNT.email,
-          };
-          try {
-            let credential;
-            try {
-              credential = await signInWithEmailAndPassword(
-                auth,
-                DEMO_ACCOUNT.email,
-                DEMO_ACCOUNT.password
-              );
-            } catch (error) {
-              const missingAccount = [
-                'auth/invalid-credential',
-                'auth/invalid-login-credentials',
-                'auth/user-not-found',
-                'auth/wrong-password',
-              ].includes(error?.code);
-              if (!missingAccount) throw error;
-              credential = await createUserWithEmailAndPassword(
-                auth,
-                DEMO_ACCOUNT.email,
-                DEMO_ACCOUNT.password
-              );
-              try {
-                await updateProfile(credential.user, {
-                  displayName: DEMO_ACCOUNT.name,
-                });
-              } catch {
-                // The name is still kept in the local session and profile.
-              }
-            }
-            const user = {
-              ...demoUser,
-              uid: credential.user.uid,
-            };
-            set({ currentUser: user, signOutAt: 0, authReady: true });
-            syncProfileForUser(user, { phone: '+20 100 123 4567' });
-            return user;
-          } catch (error) {
-            throw new Error(getFirebaseErrorMessage(error));
-          }
+        try {
+          const data = await demoLogin();
+          const user = toAppUser(data.user);
+          const token = data.token || '';
+          setAccessToken(token);
+          set({ token, currentUser: user, signOutAt: 0, authReady: true });
+          syncProfileForUser(user, { phone: '+20 100 123 4567' });
+          return user;
+        } catch (error) {
+          throw new Error(
+            getAuthErrorMessage(error, 'Could not open the demo account. Please try again.')
+          );
         }
-
-        let demo = get().users.find((item) => item.email === DEMO_ACCOUNT.email);
-        if (!demo) {
-          demo = {
-            name: DEMO_ACCOUNT.name,
-            email: DEMO_ACCOUNT.email,
-            passwordHash: await hashPassword(DEMO_ACCOUNT.password),
-          };
-          set((state) => ({ users: [...state.users, demo] }));
-        }
-        set({
-          currentUser: { name: demo.name, email: demo.email },
-          signOutAt: 0,
-        });
-        syncProfileForUser(demo, { phone: '+20 100 123 4567' });
-        return demo;
       },
 
       signOut: async () => {
+        try {
+          await signOutUser();
+        } finally {
+          setAccessToken('');
+          set({ token: '', currentUser: null, signOutAt: Date.now() });
+        }
+      },
+
+      /** Checks the saved session (Firebase Auth state or JWT) on startup. */
+      restoreSession: async () => {
         if (isFirebaseMode) {
           try {
-            await firebaseSignOut(auth);
-          } finally {
-            set({ currentUser: null, signOutAt: Date.now() });
+            if (auth?.authStateReady) await auth.authStateReady();
+          } catch {
+            // Fall through: no signed-in user.
           }
+          const fbUser = auth?.currentUser;
+          if (!fbUser) {
+            set({ token: '', currentUser: null, authReady: true });
+            return;
+          }
+          const user = toAppUser({
+            uid: fbUser.uid,
+            name: fbUser.displayName,
+            email: fbUser.email,
+          });
+          set({ token: '', currentUser: user, authReady: true });
+          syncProfileForUser(user);
           return;
         }
-        set({ currentUser: null, signOutAt: Date.now() });
+
+        const token = get().token;
+        if (!token) {
+          set({ authReady: true });
+          return;
+        }
+        setAccessToken(token);
+        try {
+          const account = await fetchCurrentUser();
+          const user = toAppUser(account);
+          set({ currentUser: user, authReady: true });
+        } catch {
+          setAccessToken('');
+          set({ token: '', currentUser: null, authReady: true });
+        }
       },
     }),
     {
       name: 'medicare-auth-store',
-      version: 2,
+      version: 4,
+      migrate: (persisted) => persisted || {},
       partialize: (state) =>
         isFirebaseMode
           ? {}
-          : { users: state.users, currentUser: state.currentUser },
+          : { token: state.token, currentUser: state.currentUser },
       merge: (persisted, current) => {
         if (isFirebaseMode) {
-          // Firebase restores the real session; ignore any old local accounts.
-          return { ...current, users: [], currentUser: null, authReady: false };
+          // Firebase restores the real session; ignore any old API token.
+          setAccessToken('');
+          return { ...current, token: '', currentUser: null, authReady: false };
         }
-        return { ...current, ...(persisted || {}), authReady: true };
+        const saved = persisted || {};
+        const token = saved.token || '';
+        setAccessToken(token);
+        return {
+          ...current,
+          token,
+          currentUser: token ? saved.currentUser || null : null,
+          authReady: !token,
+        };
       },
     }
   )
@@ -281,17 +227,19 @@ export const useAuthStore = create(
 
 if (isFirebaseMode && auth) {
   onAuthStateChanged(auth, (fbUser) => {
-    const state = useAuthStore.getState();
     if (!fbUser) {
       useAuthStore.setState({ currentUser: null, authReady: true });
       return;
     }
+    const state = useAuthStore.getState();
+    const email = (fbUser.email || '').toLowerCase();
     const preferredName =
-      state.currentUser?.email === (fbUser.email || '').toLowerCase()
-        ? state.currentUser.name
-        : '';
-    const user = toAppUser(fbUser, preferredName);
+      state.currentUser?.email === email ? state.currentUser.name : '';
+    const user = toAppUser({
+      uid: fbUser.uid,
+      name: fbUser.displayName || preferredName,
+      email,
+    });
     useAuthStore.setState({ currentUser: user, authReady: true });
-    syncProfileForUser(user);
   });
 }

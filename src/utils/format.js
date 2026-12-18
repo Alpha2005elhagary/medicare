@@ -72,6 +72,9 @@ export function getApiErrorMessage(
   if (typeof serverMessage === 'string' && serverMessage.trim()) {
     return serverMessage;
   }
+  if (error?.response?.status === 401) {
+    return 'Your session has expired. Please sign in again.';
+  }
   if (error?.response?.status === 404) {
     return 'The requested item was not found.';
   }

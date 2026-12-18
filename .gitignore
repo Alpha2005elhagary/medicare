@@ -32,5 +32,10 @@ npm-debug.log*
 # Firebase CLI cache
 .firebase
 
+# .NET backend
+backend/**/bin/
+backend/**/obj/
+!backend/MediCare.sln
+
 # Submission archive
 *.zip

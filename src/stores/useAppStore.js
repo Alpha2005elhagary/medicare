@@ -29,8 +29,10 @@ export const useAppStore = create(
         fullName: 'Alex Morgan',
         email: 'alex.morgan@example.com',
         phone: '+20 100 123 4567',
+        avatar: '',
       },
-      updateProfile: (profile) => set({ profile }),
+      updateProfile: (profile) =>
+        set((state) => ({ profile: { ...state.profile, ...profile } })),
     }),
     {
       name: 'medicare-app-store',
