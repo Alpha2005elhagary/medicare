@@ -52,6 +52,12 @@ export function initials(name = '') {
     .join('');
 }
 
+/** Returns the short week-day name (Sun..Sat) of a YYYY-MM-DD value. */
+export function dayNameFor(value) {
+  const date = new Date(`${value}T00:00:00`);
+  return Number.isNaN(date.getTime()) ? '' : DAYS[date.getDay()];
+}
+
 export function getApiErrorMessage(
   error,
   fallback = 'Something went wrong. Please try again.'

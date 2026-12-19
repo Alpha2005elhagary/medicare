@@ -17,8 +17,6 @@ export const useAppStore = create(
             ? state.favorites.filter((id) => id !== doctorId)
             : [...state.favorites, doctorId],
         })),
-      clearFavorites: () => set({ favorites: [] }),
-      isFavorite: (doctorId) => get().favorites.includes(doctorId),
 
       theme: 'light',
       setTheme: (theme) => set({ theme }),

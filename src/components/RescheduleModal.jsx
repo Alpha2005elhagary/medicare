@@ -1,15 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { fetchDoctorById } from '../services/api';
-import { DAYS, DEFAULT_SLOTS, todayISO } from '../utils/format';
+import { DEFAULT_SLOTS, dayNameFor, todayISO } from '../utils/format';
 import { Spinner } from './Feedback';
 
 const inputBase = 'w-full rounded-md border border-outline bg-surface px-md py-sm font-body text-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30';
-
-function dayNameFor(value) {
-  const date = new Date(`${value}T00:00:00`);
-  return Number.isNaN(date.getTime()) ? '' : DAYS[date.getDay()];
-}
 
 export default function RescheduleModal({ appointment, onClose, onSave, saving }) {
   const minDate = todayISO();

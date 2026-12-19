@@ -7,8 +7,8 @@ import { createAppointment, fetchDoctors } from '../services/api';
 import { useAppStore } from '../stores/useAppStore';
 import { useAuthStore } from '../stores/useAuthStore';
 import {
-  DAYS,
   DEFAULT_SLOTS,
+  dayNameFor,
   formatDate,
   getApiErrorMessage,
   todayISO,
@@ -16,12 +16,6 @@ import {
 
 const inputBase =
   'w-full rounded-md border border-outline bg-surface px-md py-sm font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-2 focus:ring-primary/30';
-
-/** Returns the short week-day name (Sun..Sat) of a YYYY-MM-DD value. */
-function dayNameFor(value) {
-  const date = new Date(`${value}T00:00:00`);
-  return Number.isNaN(date.getTime()) ? '' : DAYS[date.getDay()];
-}
 
 export function Component() {
   const [searchParams] = useSearchParams();
@@ -37,7 +31,6 @@ export function Component() {
   const [loadingDoctors, setLoadingDoctors] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [submitError, setSubmitError] = useState('');
-  const referredByRef = useRef(null);
 
   const {
     register,
@@ -54,6 +47,7 @@ export function Component() {
       date: '',
       time: preselectedTime,
       note: '',
+      referredBy: '',
     },
   });
 
@@ -112,7 +106,7 @@ export function Component() {
         date: values.date,
         time: values.time,
         note: values.note?.trim() || '',
-        referredBy: referredByRef.current?.value.trim() || '',
+        referredBy: values.referredBy?.trim() || '',
       });
       addToast(
         `Appointment booked with ${doctor.name} for ${formatDate(values.date)} at ${values.time}.`,
@@ -322,15 +316,13 @@ export function Component() {
               </label>
               <input
                 id="referredBy"
-                name="referredBy"
                 type="text"
-                ref={referredByRef}
-                defaultValue=""
                 className={inputBase}
                 placeholder="Name of a friend or another doctor"
+                {...register('referredBy')}
               />
               <p className="font-body text-body-sm text-on-surface-variant">
-                Uncontrolled input (useRef) — included in the saved appointment.
+                Optional: who referred you to this doctor.
               </p>
             </div>
           </div>

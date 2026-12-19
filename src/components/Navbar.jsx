@@ -5,6 +5,13 @@ import { useAuthStore } from '../stores/useAuthStore';
 import { useToast } from './ToastProvider';
 import { initials } from '../utils/format';
 
+const navLinkClass = ({ isActive }) =>
+  `nav-link px-md py-sm rounded-sm font-body text-label-lg transition-colors duration-150 ${
+    isActive
+      ? 'bg-primary-soft text-primary'
+      : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low'
+  }`;
+
 const links = [
   { to: '/', label: 'Home', end: true },
   { to: '/appointments/new', label: 'Find Doctors' },
@@ -32,12 +39,6 @@ export default function Navbar() {
     addToast('Signed out successfully.', 'info');
   };
 
-  const navLinkClass = ({ isActive }) =>
-    `nav-link px-md py-sm rounded-sm font-body text-label-lg transition-colors duration-150 ${
-      isActive
-        ? 'bg-primary-soft text-primary'
-        : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low'
-    }`;
 
   return (
     <header className="sticky top-0 z-40 bg-surface border-b border-outline">

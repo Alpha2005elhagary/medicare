@@ -86,7 +86,7 @@ export function Component() {
     } finally {
       setLoading(false);
     }
-  }, [userId]);
+  }, []);
 
   useEffect(() => {
     loadAppointments();

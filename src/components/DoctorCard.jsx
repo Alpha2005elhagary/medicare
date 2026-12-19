@@ -2,9 +2,8 @@ import { Link } from 'react-router-dom';
 import { useAppStore } from '../stores/useAppStore';
 
 export default function DoctorCard({ doctor }) {
-  const favorites = useAppStore((state) => state.favorites);
   const toggleFavorite = useAppStore((state) => state.toggleFavorite);
-  const isFavorite = favorites.includes(doctor.id);
+  const isFavorite = useAppStore((state) => state.favorites.includes(doctor.id));
 
   return (
     <article className="doctor-card h-full bg-surface border border-outline rounded-lg p-xl shadow-sm hover:border-outline-strong transition-colors duration-150 flex flex-col justify-between gap-lg">

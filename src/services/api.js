@@ -16,7 +16,7 @@ import {
 } from 'firebase/firestore';
 import { auth, db, isFirebaseMode } from './firebase';
 import { getAccessToken } from './tokenStore';
-import { DAYS, todayISO } from '../utils/format';
+import { DAYS, dayNameFor, todayISO } from '../utils/format';
 
 export { isFirebaseMode };
 
@@ -49,13 +49,12 @@ httpClient.interceptors.request.use((config) => {
   return config;
 });
 
-export const getApiBaseUrl = () => API_URL;
 
 /* ---------- Helpers ---------- */
 
 const normalizeEmail = (email) => String(email || '').trim().toLowerCase();
 
-function toApiUser(user, fallbackName = '') {
+export function toApiUser(user, fallbackName = '') {
   const email = normalizeEmail(user?.email);
   const fallback =
     email
@@ -74,10 +73,6 @@ async function firebaseSession(user, fallbackName = '') {
   return { token, user: toApiUser(user, fallbackName) };
 }
 
-function dayNameFor(value) {
-  const date = new Date(`${value}T00:00:00`);
-  return Number.isNaN(date.getTime()) ? '' : DAYS[date.getDay()];
-}
 
 /* ---------- Auth ---------- */
 
@@ -434,11 +429,8 @@ export const updateAppointment = async (id, payload) => {
     }
   });
 
-  const merged = {
-    id: snapshot.id,
-    data: () => ({ ...current, ...changes }),
-  };
-  return mapAppointmentDoc(merged);
+  const updatedSnapshot = await getDoc(ref);
+  return mapAppointmentDoc(updatedSnapshot);
 };
 
 export const deleteAppointment = async (id) => {

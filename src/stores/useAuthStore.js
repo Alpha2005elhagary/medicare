@@ -8,6 +8,7 @@ import {
   loginUser,
   registerUser,
   signOutUser,
+  toApiUser,
 } from '../services/api';
 import { auth, isFirebaseMode } from '../services/firebase';
 import { setAccessToken } from '../services/tokenStore';
@@ -46,20 +47,6 @@ function getAuthErrorMessage(error, fallback) {
     return 'Cannot reach the API server. Check your connection and make sure the backend is running.';
   }
   return error?.message || fallback;
-}
-
-/** Builds the app user object from the API/Firebase user shape. */
-function toAppUser(user) {
-  const email = (user?.email || '').toLowerCase();
-  const fallbackName = email
-    .split('@')[0]
-    .replace(/[._-]+/g, ' ')
-    .replace(/\b\w/g, (char) => char.toUpperCase());
-  return {
-    uid: user?.uid ? String(user.uid) : email,
-    name: user?.name || fallbackName || 'Patient',
-    email,
-  };
 }
 
 /** Keeps the persisted patient profile in sync with the signed-in account. */
@@ -104,7 +91,7 @@ export const useAuthStore = create(
       signUp: async ({ fullName, email, password }) => {
         try {
           const data = await registerUser({ fullName, email, password });
-          const user = toAppUser(data.user);
+          const user = toApiUser(data.user);
           const token = data.token || '';
           setAccessToken(token);
           set({ token, currentUser: user, signOutAt: 0, authReady: true });
@@ -120,7 +107,7 @@ export const useAuthStore = create(
       signIn: async ({ email, password }) => {
         try {
           const data = await loginUser({ email, password });
-          const user = toAppUser(data.user);
+          const user = toApiUser(data.user);
           const token = data.token || '';
           setAccessToken(token);
           set({ token, currentUser: user, signOutAt: 0, authReady: true });
@@ -136,7 +123,7 @@ export const useAuthStore = create(
       signInDemo: async () => {
         try {
           const data = await demoLogin();
-          const user = toAppUser(data.user);
+          const user = toApiUser(data.user);
           const token = data.token || '';
           setAccessToken(token);
           set({ token, currentUser: user, signOutAt: 0, authReady: true });
@@ -171,7 +158,7 @@ export const useAuthStore = create(
             set({ token: '', currentUser: null, authReady: true });
             return;
           }
-          const user = toAppUser({
+          const user = toApiUser({
             uid: fbUser.uid,
             name: fbUser.displayName,
             email: fbUser.email,
@@ -189,7 +176,7 @@ export const useAuthStore = create(
         setAccessToken(token);
         try {
           const account = await fetchCurrentUser();
-          const user = toAppUser(account);
+          const user = toApiUser(account);
           set({ currentUser: user, authReady: true });
         } catch {
           setAccessToken('');
@@ -235,7 +222,7 @@ if (isFirebaseMode && auth) {
     const email = (fbUser.email || '').toLowerCase();
     const preferredName =
       state.currentUser?.email === email ? state.currentUser.name : '';
-    const user = toAppUser({
+    const user = toApiUser({
       uid: fbUser.uid,
       name: fbUser.displayName || preferredName,
       email,
