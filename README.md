@@ -344,6 +344,25 @@ The front end is a static Vite build and can be hosted on Firebase Hosting, Verc
 - **API mode:** the .NET API must be reachable from the browser. Set `VITE_BACKEND=api`, set `VITE_API_URL` to the public URL of the deployed API, and add the front-end origin to `Cors:AllowedOrigins`.
 - `public/_redirects` is included for Netlify SPA routing. For other hosts, configure a rewrite of all routes to `/index.html`.
 
+### .NET backend on MonsterASP (optional)
+
+The backend can be deployed to MonsterASP (free .NET 10 / x86 hosting) via the included GitHub Actions workflow (`.github/workflows/deploy-backend-monsterasp.yml`).
+
+1. Create a MonsterASP website and an MSSQL database (see their control panel).
+2. In the website settings set the .NET runtime to **.NET 10 (x86)** and enable **HTTPS (Let's Encrypt)**.
+3. In **Scripting → Environment variables** set:
+   - `ConnectionStrings__DefaultConnection` = the **local** connection string from the database panel.
+   - `Jwt__Key` = a strong key (at least 32 bytes).
+4. In the GitHub repository settings add these secrets:
+   - `MONSTERASP_FTP_HOST` = `site119211.siteasp.net`
+   - `MONSTERASP_FTP_USERNAME` = `site119211`
+   - `MONSTERASP_FTP_PASSWORD` = your FTP password
+5. Push to `master` (or run the workflow manually). The workflow builds `backend/src/MediCare.API`, publishes for `win-x86`, and FTPS-deploys to `/wwwroot`, then checks `https://itiproject.tryasp.net/api/health`.
+
+The backend applies EF Core migrations and seeds the 12 doctors + demo account on first start. CORS already allows the Firebase hosting origin.
+
+To make the hosted front end use this backend, rebuild with `VITE_BACKEND=api VITE_API_URL=https://itiproject.tryasp.net/api` and redeploy Firebase Hosting.
+
 ### Firebase Hosting (front end only)
 
 `firebase.json` and `.firebaserc` are configured for the project (`sublime-formula-461415-v7`), with `dist` as the public folder and a single-page-app rewrite to `/index.html`.

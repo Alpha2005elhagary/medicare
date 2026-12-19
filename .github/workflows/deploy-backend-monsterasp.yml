@@ -1,0 +1,57 @@
+name: Deploy Backend to MonsterASP
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'backend/**'
+  workflow_dispatch:
+
+jobs:
+  build-and-deploy:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore
+        run: dotnet restore backend/src/MediCare.API/MediCare.API.csproj
+
+      - name: Build
+        run: dotnet build backend/src/MediCare.API/MediCare.API.csproj --configuration Release --no-restore
+
+      - name: Publish (win-x86, framework-dependent)
+        run: dotnet publish backend/src/MediCare.API/MediCare.API.csproj --configuration Release --runtime win-x86 --self-contained false --no-restore --output ./publish
+
+      - name: Deploy to MonsterASP via FTPS
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.MONSTERASP_FTP_HOST }}
+          username: ${{ secrets.MONSTERASP_FTP_USERNAME }}
+          password: ${{ secrets.MONSTERASP_FTP_PASSWORD }}
+          local-dir: ./publish/
+          server-dir: /
+          protocol: ftps
+          dangerous-clean-slate: true
+
+      - name: Health check
+        run: |
+          $url = "https://itiproject.tryasp.net/api/health"
+          for ($i = 1; $i -le 10; $i++) {
+            try {
+              $r = Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 15
+              Write-Host "Health OK: $($r.Content)"
+              exit 0
+            } catch {
+              Write-Host "Attempt $i failed: $_"
+              Start-Sleep -Seconds 5
+            }
+          }
+          Write-Error "Health check failed"
+          exit 1
