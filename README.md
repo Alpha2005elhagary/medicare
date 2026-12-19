@@ -357,7 +357,7 @@ The backend can be deployed to MonsterASP (free .NET 10 / x86 hosting) via the i
    - `MONSTERASP_FTP_HOST` = `site119211.siteasp.net`
    - `MONSTERASP_FTP_USERNAME` = `site119211`
    - `MONSTERASP_FTP_PASSWORD` = your FTP password
-5. Push to `master` (or run the workflow manually). The workflow builds `backend/src/MediCare.API`, publishes for `win-x86`, and FTPS-deploys to `/wwwroot`, then checks `https://itiproject.tryasp.net/api/health`.
+5. Push to `master` (or run the workflow manually). The workflow builds `backend/src/MediCare.API`, publishes for `win-x86`, deploys by FTP to `/wwwroot`, then checks `http://itiproject.tryasp.net/api/health` (the health check is non-fatal until HTTPS is enabled).
 
 The backend applies EF Core migrations and seeds the 12 doctors + demo account on first start. CORS already allows the Firebase hosting origin.
 
